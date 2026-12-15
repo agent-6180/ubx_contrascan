@@ -1,0 +1,90 @@
+UBX ContraScan Source Available License
+Version 1.0, December 2026
+
+Copyright (c) 2026 UBX Cloud. All rights reserved.
+
+This license covers UBX ContraScan ("the software"): its source code, the
+programs built from it and the data files that come with it. UBX Cloud ("we")
+publishes the programs and makes the source code available on request. This is
+not an open source license.
+
+1. What you may do
+
+   Free of charge, you may:
+
+   a. download, install and run unmodified copies of the software that we
+      publish, for any lawful purpose. That includes commercial use, and it
+      includes scanning the networks of your customers when you have their
+      written permission;
+   b. read and study source code that we make available to you, and build the
+      software from it for your own use;
+   c. change the source code for use inside your own organization, including
+      the use described in (a);
+   d. send us changes, bug reports and suggestions.
+
+2. What you may not do
+
+   Unless we give you permission in writing, you may not:
+
+   a. distribute, publish, sell, sublicense or otherwise give the software or
+      any part of it to anyone outside your own organization, changed or
+      unchanged, as source code or as a program. Pointing someone to our
+      official download or repository is not distribution;
+   b. offer the software or a changed version of it to others as a product or
+      as a hosted service, under any name;
+   c. remove or alter a copyright, license, attribution or credit notice;
+   d. use the names UBX, UBX Cloud or ContraScan, the ContraScan logo or the
+      character artwork, except to refer to the official software;
+   e. change the software so that it accepts threat definition or mitigation
+      updates as if they came from UBX Cloud when they did not.
+
+   Copies and forks that a hosting service makes as part of its normal
+   operation, such as the fork function on GitHub, are permitted as far as
+   that service's terms require. Everything else in this license still applies
+   to them.
+
+3. Contributions
+
+   If you send us a change, you keep your copyright in it. You give UBX Cloud a
+   perpetual, worldwide, royalty free, irrevocable license to use, change,
+   distribute and relicense it as part of the software, with the right to pass
+   those rights on, and you confirm that you have the right to give that
+   license.
+
+4. Your responsibility
+
+   The software connects to systems on a network. Scan only systems that you
+   own or have written permission to test. You are responsible for how you
+   use it.
+
+5. Third party components
+
+   The software includes components from other authors under their own
+   licenses. They are listed, with their license texts, in
+   THIRD-PARTY-LICENSES.txt. Nothing in this license limits the rights those
+   licenses give you in those components.
+
+6. No warranty
+
+   The software is provided "as is", without warranty of any kind, express or
+   implied, including warranties of merchantability, fitness for a particular
+   purpose and noninfringement. A scan result is not proof that a system is
+   secure.
+
+7. Limit of liability
+
+   To the extent the law allows, UBX Cloud and its contributors are not liable
+   for any claim, loss or damages arising from the software or from its use.
+
+8. Ending
+
+   Your rights under this license end automatically if you break its terms.
+   If you fix the breach within 30 days of learning of it, they are restored.
+   When your rights end you must stop using the software and destroy your
+   copies.
+
+9. Versions and other uses
+
+   We may publish later versions of this license. A released version of the
+   software stays under the license it was released with. For any use this
+   license does not allow, ask us: hello@ubxcloud.com.

@@ -1,0 +1,23 @@
+UBX ContraScan
+Copyright 2026 UBX Cloud. All rights reserved.
+
+ContraScan is licensed under the UBX ContraScan Source Available License 1.0
+(see LICENSE). You may use it free of charge. You may not redistribute it or
+modified versions of it.
+
+Names and artwork
+-----------------
+"UBX", "UBX Cloud", "ContraScan", the ContraScan logo and the character artwork
+in the programs are trademarks and copyrighted works of UBX Cloud.
+
+Threat intelligence
+-------------------
+The bundled intel pack includes entries derived from the CISA Known Exploited
+Vulnerabilities catalog (https://www.cisa.gov/known-exploited-vulnerabilities-catalog),
+a work of the United States Government.
+
+Third party software
+--------------------
+ContraScan is built from Rust crates by other authors, each under its own
+license (mostly MIT or Apache 2.0). THIRD-PARTY-LICENSES.txt in the download
+lists every one, with its version and license text.
