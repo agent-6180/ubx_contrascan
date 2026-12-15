@@ -32,7 +32,7 @@ $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Gr
 $dir = "dist\UBX-ContraScan-$v-win-x64"
 New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item target\release\ContraScan.exe, target\release\contrascan-cli.exe, README.md, CHANGELOG.md $dir -Force
-foreach ($f in 'LICENSE', 'NOTICE') { if (Test-Path $f) { Copy-Item $f $dir -Force } }
+foreach ($f in 'LICENSE', 'NOTICE', 'THIRD-PARTY-LICENSES.txt') { if (Test-Path $f) { Copy-Item $f $dir -Force } }
 Get-FileHash "$dir\*.exe" -Algorithm SHA256 |
     ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
     Set-Content "$dir\SHA256SUMS.txt"

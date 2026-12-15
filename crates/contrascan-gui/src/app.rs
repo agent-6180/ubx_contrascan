@@ -3,6 +3,7 @@ use crate::w95;
 use contrascan_core::asn::{self, AsnSnapshot};
 use contrascan_core::export::{export_basename, write_zip_with, ReportBuilder};
 use contrascan_core::intel;
+use contrascan_core::lan::{self, LanOffer, LocalNet};
 use contrascan_core::org::OrgProfile;
 use contrascan_core::profiles::{parse_ports, profile, PROFILES};
 use contrascan_core::scope::{Authorization, ScopeError, TargetSet, DEFAULT_MAX_ADDRESSES, PUBLIC_MAX_ADDRESSES};
@@ -23,6 +24,8 @@ enum Choice {
     MyIp,
     /// The registered block around it, when small enough to be one organization's.
     MyRange,
+    /// The private subnet this PC is plugged into.
+    MyLan,
     /// A network saved by name.
     Saved(usize),
     /// Typed addresses.
@@ -106,6 +109,8 @@ pub struct App {
     org: Option<OrgProfile>,
     // public edition scope inputs
     choice: Choice,
+    /// Private networks this PC is on, read from its own adapter table at start. Nothing is sent.
+    lan: Vec<LocalNet>,
     wan: Option<WanInfo>,
     wan_busy: bool,
     wan_error: Option<String>,
@@ -228,6 +233,7 @@ impl App {
                 .build()
                 .expect("tokio runtime"),
             choice: Choice::MyIp,
+            lan: Vec::new(),
             wan: None,
             wan_busy: false,
             wan_error: None,
@@ -298,6 +304,12 @@ impl App {
             settings,
             org,
         };
+        // Every start opens on "My public IP": a local-network port list left over from the
+        // last run would be the wrong default for it.
+        if app.port_profile == "local-network" {
+            app.port_profile = "rapid-edge".into();
+            app.ports_text.clear();
+        }
         if app.ports_text.is_empty() {
             app.apply_profile();
         }
@@ -312,6 +324,9 @@ impl App {
         }
         if app.screenshot.is_some() && app.org.is_none() {
             app.wan = Some(demo_wan());
+            app.lan = demo_lan();
+        } else if app.org.is_none() {
+            app.lan = lan::detect();
         }
         if let Some(path) = open_report {
             match std::fs::read_to_string(&path)
@@ -389,6 +404,29 @@ impl App {
 
     fn parsed_targets(&self) -> Result<TargetSet, ScopeError> {
         TargetSet::parse(&self.effective_targets(), &self.exclusions, self.max_addresses())
+    }
+
+    /// Keep the port list in step with the target choice: the local network profile for
+    /// "My local network", the edge profile for everything else. A list the operator chose
+    /// by hand (any other profile, or custom ports) is left alone.
+    fn choice_changed(&mut self, before: Choice) {
+        if self.choice == before {
+            return;
+        }
+        let swap = match (before == Choice::MyLan, self.choice == Choice::MyLan, self.port_profile.as_str()) {
+            (false, true, "rapid-edge") => Some("local-network"),
+            (true, false, "local-network") => Some("rapid-edge"),
+            _ => None,
+        };
+        if let Some(id) = swap {
+            let unchanged = profile(&self.port_profile)
+                .map(|p| parse_ports(&self.ports_text).map(|v| v == p.ports).unwrap_or(false))
+                .unwrap_or(false);
+            if unchanged {
+                self.port_profile = id.into();
+                self.apply_profile();
+            }
+        }
     }
 
     fn apply_profile(&mut self) {
@@ -473,6 +511,10 @@ impl App {
                     Some(RangeOffer::Offer { range, .. }) => range.to_string(),
                     _ => String::new(),
                 },
+                Choice::MyLan => match lan::offer(&self.lan) {
+                    LanOffer::Offer(n) => n.range.to_string(),
+                    _ => String::new(),
+                },
                 Choice::Saved(i) => self.settings.my_networks.get(i).map(|n| n.targets.clone()).unwrap_or_default(),
                 Choice::Other => self.other_targets.clone(),
             };
@@ -493,9 +535,13 @@ impl App {
         let ports = parse_ports(&self.ports_text).map_err(|e| e.to_string())?;
         let mut caveats = Vec::new();
         match (&self.wan, wan::vantage(self.wan.as_ref(), &targets)) {
+            (_, Vantage::Local) => {}
             (Some(w), Vantage::Inside) => caveats.push(wan::inside_caveat(w.ip)),
             (None, _) if self.public() => caveats.push(wan::unknown_vantage_note()),
             _ => {}
+        }
+        if lan::touches_local_network(&targets) {
+            caveats.push(lan::local_view_note());
         }
         let port_profile = match profile(&self.port_profile) {
             Some(p) if p.ports == ports.as_slice() => format!("{}@{}", p.id, p.version),
@@ -877,11 +923,23 @@ impl App {
     }
 }
 
+/// Stand-in local network for `--screenshot` runs.
+fn demo_lan() -> Vec<LocalNet> {
+    lan::local_nets(
+        &[lan::AdapterAddr {
+            name: "Wi-Fi".into(),
+            ip: std::net::Ipv4Addr::new(192, 168, 1, 20),
+            prefix: 24,
+        }],
+        Some(std::net::Ipv4Addr::new(192, 168, 1, 20)),
+    )
+}
+
 /// Stand-in detection result for `--screenshot` runs: documentation addresses, no network calls.
 fn demo_wan() -> WanInfo {
     WanInfo {
         ip: std::net::Ipv4Addr::new(203, 0, 113, 7),
-        sources: vec!["ipify.org".into(), "checkip.amazonaws.com".into()],
+        sources: vec!["ubxcloud.com".into(), "ipify.org".into()],
         local_ip: Some(std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 168, 1, 20))),
         registered: Some(wan::RegisteredNet {
             range: contrascan_core::scope::parse_token("203.0.113.0/24").expect("static"),
@@ -1089,7 +1147,7 @@ impl App {
                             "Look up my public IP address when I continue",
                         )
                         .on_hover_text(
-                            "Asks ipify.org and checkip.amazonaws.com which address this connection appears from, then \
+                            "Asks ubxcloud.com and ipify.org which address this connection appears from, then \
                              the public registry (RDAP, RIPEstat) which network that address belongs to. Nothing else is sent.",
                         );
                     }
@@ -1398,6 +1456,7 @@ impl App {
     /// Public edition: this connection's address, its registered block, a saved
     /// network or typed addresses, and one tick to approve.
     fn public_scope(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let choice_before = self.choice;
         let offer = self.wan.as_ref().map(wan::offer_range).unwrap_or(RangeOffer::Unknown);
         w95::group(ui, "What do you want to scan?", |ui| {
             ui.horizontal(|ui| {
@@ -1418,7 +1477,7 @@ impl App {
                     };
                     if w95::button(ui, label, !self.wan_busy)
                         .on_hover_text(
-                            "Asks ipify.org and checkip.amazonaws.com which address this connection appears from, \
+                            "Asks ubxcloud.com and ipify.org which address this connection appears from, \
                              then the public registry which network it belongs to. Nothing else is sent.",
                         )
                         .clicked()
@@ -1470,6 +1529,40 @@ impl App {
                 }
                 RangeOffer::Unknown => {}
             }
+            match lan::offer(&self.lan) {
+                LanOffer::Offer(n) => {
+                    ui.horizontal(|ui| {
+                        ui.radio_value(&mut self.choice, Choice::MyLan, "My local network");
+                        ui.label(RichText::new(n.range.to_string()).monospace());
+                    });
+                    ui.label(
+                        RichText::new(format!(
+                            "{} addresses, this PC is {} on {}. Choose this only if the network is yours.",
+                            n.range.len(),
+                            n.ip,
+                            n.interface
+                        ))
+                        .small()
+                        .color(w95::NOTE),
+                    );
+                }
+                LanOffer::TooLarge(n) => {
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(format!(
+                                "This PC is on {}, a local network of {} addresses. That is too large to scan as \
+                                 one block: type the part you want under Other addresses.",
+                                n.range,
+                                n.range.len()
+                            ))
+                            .small()
+                            .color(w95::NOTE),
+                        )
+                        .wrap(),
+                    );
+                }
+                LanOffer::None => {}
+            }
             let saved = self.settings.my_networks.clone();
             for (i, n) in saved.iter().enumerate() {
                 ui.horizontal(|ui| {
@@ -1488,6 +1581,7 @@ impl App {
                     self.choice = Choice::Other;
                 }
             });
+            self.choice_changed(choice_before);
 
             let targets = self.effective_targets();
             let parsed = self.parsed_targets();
@@ -1507,6 +1601,13 @@ impl App {
                             Vantage::Outside => {
                                 ui.label(RichText::new("·  outside view ✔").small().strong().color(w95::GREEN))
                                     .on_hover_text("This connection is not one of the targets: you see what the internet sees.");
+                            }
+                            Vantage::Local => {
+                                ui.label(RichText::new("·  local network view").small().strong().color(w95::NOTE))
+                                    .on_hover_text(
+                                        "Shows what devices on this network expose to each other. It is not what the \
+                                         internet sees: scan your public IP for that.",
+                                    );
                             }
                             Vantage::Unknown => {}
                         }
@@ -1699,14 +1800,16 @@ impl App {
                 );
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("© 2026 UBX Cloud").small());
-                    if !license.starts_with("LicenseRef") {
+                    if license.contains("Source-Available") {
+                        ui.label(RichText::new("·  Source available, free to use").small());
+                    } else if !license.starts_with("LicenseRef") {
                         ui.label(RichText::new(format!("·  {license} license")).small());
                     }
                     ui.hyperlink_to(RichText::new("ubxcloud.com").small(), &self.intel.cta.url);
                 });
                 ui.add_space(10.0);
                 ui.label(
-                    RichText::new("With thanks to friends of UBX, including Mike Blackston and Mike Zayti.")
+                    RichText::new("With thanks to friends of UBX, including Mike Blackston, Hew Majzlik and Mike Zayti.")
                         .small()
                         .italics()
                         .color(Color32::from_rgb(112, 112, 112)),
@@ -2907,10 +3010,16 @@ impl App {
         let Some(plan) = &mut self.screenshot else { return };
         if self.frame == 3 {
             let view = plan.view.clone();
-            if view == "splash" {
+            if view == "splash" || view == "lan" {
                 plan.frame_done = Some(self.frame);
             } else if self.auto_scan.is_none() && !self.opened_report {
                 self.start_lab(ctx);
+            }
+            if view == "lan" {
+                // The first screen as it looks with "My local network" chosen, before a scan.
+                let before = self.choice;
+                self.choice = Choice::MyLan;
+                self.choice_changed(before);
             }
             if self.public() {
                 // Show the approval ticked for the demo address, as it looks just before Scan.

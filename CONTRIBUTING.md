@@ -17,5 +17,11 @@ Results must stay honest: say what was observed, how confident the check is,
 and what it does not prove. A change that turns "potentially affected" into
 "vulnerable" without evidence from the target will not be merged.
 
-By contributing you agree that your contribution is licensed under the Apache
-License 2.0.
+ContraScan is source available, not open source: see [LICENSE](LICENSE). Changes
+are made here, in one place, so that every copy people run is one we have
+checked and signed updates for. Forking on GitHub to prepare a pull request is
+fine. Publishing or distributing your own version is not.
+
+By sending a pull request you agree to section 3 of the license: you keep your
+copyright and give UBX Cloud the right to use and relicense your change as part
+of ContraScan.

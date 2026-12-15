@@ -27,6 +27,14 @@ const COMPREHENSIVE: &[u16] = &[
     8081, 8088, 8443, 8888, 9000, 9090, 9100, 9200, 9392, 9401, 9443, 9999, 10000, 10443, 11211, 15000, 27017, 32768, 49152, 49153, 49154,
 ];
 
+/// Inside a network: file sharing, remote desktop, directory services, printers,
+/// hypervisors, storage, databases and device admin pages.
+const LOCAL_NETWORK: &[u16] = &[
+    21, 22, 23, 25, 53, 80, 81, 88, 110, 111, 135, 139, 143, 389, 443, 445, 465, 515, 548, 554, 587, 593, 631, 636, 873, 902, 993, 995,
+    1433, 1521, 1883, 2049, 2375, 2376, 2379, 3000, 3260, 3268, 3306, 3389, 4786, 5000, 5001, 5060, 5432, 5480, 5601, 5900, 5985, 5986,
+    6379, 6443, 7547, 8000, 8006, 8080, 8081, 8291, 8443, 8888, 9000, 9090, 9100, 9200, 9392, 9401, 9443, 10000, 10250, 11211, 27017,
+];
+
 pub const PROFILES: &[PortProfile] = &[
     PortProfile {
         id: "rapid-edge",
@@ -34,6 +42,13 @@ pub const PROFILES: &[PortProfile] = &[
         name: "Rapid Edge",
         description: "Edge/VPN appliances, remote access, management planes, exposed databases and Veeam (6180, 9392, 9401).",
         ports: RAPID_EDGE,
+    },
+    PortProfile {
+        id: "local-network",
+        version: "2026.12.1",
+        name: "Local Network",
+        description: "Inside a network: file sharing, remote desktop, directory services, printers, hypervisors, storage, databases and device admin pages.",
+        ports: LOCAL_NETWORK,
     },
     PortProfile {
         id: "comprehensive",

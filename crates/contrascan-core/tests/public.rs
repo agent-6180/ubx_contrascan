@@ -31,6 +31,23 @@ fn wan(addr: &str, rdap: Option<&str>) -> WanInfo {
 // ------------------------------------------------------------ detection --
 
 #[test]
+fn address_lookup_asks_ubx_first_and_still_needs_an_independent_answer() {
+    let names: Vec<&str> = ECHO_SERVICES.iter().map(|(n, _)| *n).collect();
+    assert_eq!(names.first(), Some(&"ubxcloud.com"), "UBX Cloud's own echo is asked first");
+    assert_eq!(ECHO_SERVICES[0].1, "https://ubxcloud.com/contrascan/ip");
+    assert!(ECHO_SERVICES.iter().all(|(_, url)| url.starts_with("https://")));
+    assert!(!ECHO_SERVICES
+        .iter()
+        .any(|(n, url)| n.contains("amazonaws") || url.contains("amazonaws")));
+    // At least one service that UBX Cloud does not run: the two-answer rule needs it.
+    assert!(ECHO_SERVICES.iter().filter(|(_, url)| !url.contains("ubxcloud.com")).count() >= 1);
+    // And the rule itself: the UBX answer alone is not a confirmed address.
+    let addr = ip("198.51.100.7");
+    let (got, who) = decide(&[("ubxcloud.com".to_string(), addr)]).expect("one answer is still an answer");
+    assert_eq!((got, who.len()), (addr, 1), "a single source is reported as a single source");
+}
+
+#[test]
 fn echo_replies_must_be_one_public_ipv4_address() {
     assert_eq!(parse_ip_reply("203.0.113.7\n"), Some(ip("203.0.113.7")));
     assert_eq!(parse_ip_reply(r#"{"ip":"203.0.113.7"}"#), Some(ip("203.0.113.7")));
@@ -370,6 +387,140 @@ fn csv_headers_match_their_rows() {
 }
 
 // ------------------------------------------------------- update mechanism --
+
+// ------------------------------------------------------------ local network --
+
+mod local_network {
+    use super::*;
+    use contrascan_core::lan::{self, AdapterAddr, LanOffer};
+    use contrascan_core::profiles::profile;
+
+    fn ad(name: &str, addr: &str, prefix: u8) -> AdapterAddr {
+        AdapterAddr {
+            name: name.into(),
+            ip: ip(addr),
+            prefix,
+        }
+    }
+
+    #[test]
+    fn subnet_is_the_block_the_address_sits_in() {
+        assert_eq!(lan::subnet(ip("192.168.1.20"), 24).unwrap().to_string(), "192.168.1.0/24");
+        assert_eq!(lan::subnet(ip("10.20.37.9"), 22).unwrap().to_string(), "10.20.36.0/22");
+        assert_eq!(lan::subnet(ip("172.16.5.130"), 25).unwrap().to_string(), "172.16.5.128/25");
+        // Point-to-point links and absurd masks are not a shared network.
+        for prefix in [0, 7, 31, 32] {
+            assert!(lan::subnet(ip("10.0.0.1"), prefix).is_none(), "/{prefix}");
+        }
+    }
+
+    #[test]
+    fn only_private_shared_networks_count_and_the_internet_adapter_comes_first() {
+        let adapters = [
+            ad("vEthernet (WSL)", "172.28.0.1", 20),
+            ad("Tailscale", "100.101.102.103", 32),
+            ad("Ethernet 2", "203.0.113.10", 24),
+            ad("Loopback Pseudo-Interface 1", "127.0.0.1", 8),
+            ad("Wi-Fi", "192.168.1.20", 24),
+            ad("Ethernet", "169.254.12.9", 16),
+            ad("WireGuard Tunnel", "10.8.0.2", 32),
+        ];
+        let nets = lan::local_nets(&adapters, Some(ip("192.168.1.20")));
+        let ranges: Vec<String> = nets.iter().map(|n| n.range.to_string()).collect();
+        assert_eq!(
+            ranges,
+            ["192.168.1.0/24", "172.28.0.0/20"],
+            "public, carrier NAT, link-local, loopback and /32 are left out"
+        );
+        assert!(nets[0].primary && !nets[0].virtual_adapter);
+        assert!(nets[1].virtual_adapter);
+        match lan::offer(&nets) {
+            LanOffer::Offer(n) => assert_eq!(
+                (n.range.to_string(), n.ip, n.interface.as_str()),
+                ("192.168.1.0/24".into(), ip("192.168.1.20"), "Wi-Fi")
+            ),
+            other => panic!("expected an offer, got {other:?}"),
+        }
+        // Without a known internet adapter, a physical adapter still beats a virtual one.
+        let nets = lan::local_nets(&adapters, None);
+        assert_eq!(nets[0].interface, "Wi-Fi");
+        // A server with only a public address has no local network to offer.
+        assert_eq!(
+            lan::offer(&lan::local_nets(&[ad("Ethernet", "203.0.113.10", 24)], None)),
+            LanOffer::None
+        );
+    }
+
+    #[test]
+    fn a_flat_network_larger_than_a_slash_22_is_shown_but_not_offered() {
+        let nets = lan::local_nets(&[ad("Ethernet", "10.1.2.3", 16)], Some(ip("10.1.2.3")));
+        assert!(matches!(lan::offer(&nets), LanOffer::TooLarge(n) if n.range.len() == 65_536));
+        let nets = lan::local_nets(&[ad("Ethernet", "10.1.2.3", 22)], None);
+        assert!(matches!(lan::offer(&nets), LanOffer::Offer(n) if n.range.len() == lan::MAX_OFFERED_LAN));
+    }
+
+    #[test]
+    fn adapter_names_that_are_vpns_or_virtual_switches_are_recognized() {
+        for name in [
+            "OpenVPN TAP-Windows6",
+            "vEthernet (Default Switch)",
+            "VMware Network Adapter VMnet8",
+            "wg0",
+            "tun0",
+            "docker0",
+            "Tailscale",
+        ] {
+            assert!(lan::looks_virtual(name), "{name}");
+        }
+        for name in ["Wi-Fi", "Ethernet", "Ethernet 2", "eth0", "enp3s0", "wlan0", "Tunnel-free uplink"] {
+            assert!(!lan::looks_virtual(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_scan_of_private_addresses_is_a_local_view_and_never_an_outside_view() {
+        let w = wan("203.0.113.7", None);
+        let lan_targets = TargetSet::parse("192.168.1.0/24", "", 1024).unwrap();
+        assert_eq!(vantage(Some(&w), &lan_targets), Vantage::Local);
+        assert_eq!(vantage(None, &lan_targets), Vantage::Local);
+        assert_eq!(Vantage::Local.label(), "local network view");
+        assert!(lan::touches_local_network(&lan_targets));
+        assert!(lan::local_view_note().contains("says nothing about what the internet can reach"));
+        // Mixed and public scans keep their meaning.
+        let mixed = TargetSet::parse("192.168.1.10, 198.51.100.4", "", 16).unwrap();
+        assert_eq!(vantage(Some(&w), &mixed), Vantage::Outside);
+        assert!(lan::touches_local_network(&mixed));
+        let public = TargetSet::parse("203.0.113.7", "", 16).unwrap();
+        assert_eq!(vantage(Some(&w), &public), Vantage::Inside);
+        assert!(!lan::touches_local_network(&public));
+        // The built-in lab on loopback is not "the local network".
+        let lab = TargetSet::parse("127.0.0.1", "", 4).unwrap();
+        assert!(!lan::touches_local_network(&lab));
+    }
+
+    #[test]
+    fn a_network_this_pc_is_on_still_has_to_be_claimed() {
+        // --my-lan and the app both use an authorization that does not wave private space through.
+        let targets = TargetSet::parse("192.168.1.0/24", "", 1024).unwrap();
+        assert!(Authorization::new(false).check(&targets).is_err());
+        let mut attested = Authorization::new(false);
+        attested.add_spec("192.168.1.0/24", "attested by operator").unwrap();
+        assert!(attested.check(&targets).is_ok());
+    }
+
+    #[test]
+    fn local_network_profile_is_sorted_unique_and_covers_the_basics() {
+        let p = profile("local-network").expect("profile exists");
+        let mut sorted = p.ports.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted, p.ports, "sorted and without duplicates");
+        for must in [22, 80, 135, 139, 443, 445, 3389, 5900, 5985, 9100] {
+            assert!(p.ports.contains(&must), "port {must}");
+        }
+        assert!(p.ports.len() <= 80, "still a quick scan");
+    }
+}
 
 mod feed {
     use contrascan_core::intel::{self, Fetched, PackChange, UpdateConfig, UpdatePolicy};

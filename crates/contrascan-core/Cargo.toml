@@ -31,6 +31,7 @@ ed25519-dalek = { version = "2", features = ["rand_core"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
 base64 = "0.22"
 sha2 = "0.10"
+if-addrs = "0.13"
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-case"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"], optional = true }

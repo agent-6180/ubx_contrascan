@@ -1,15 +1,16 @@
 UBX ContraScan
-Copyright 2026 UBX Cloud
+Copyright 2026 UBX Cloud. All rights reserved.
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+ContraScan is source available software. It is licensed under the UBX ContraScan
+Source Available License 1.0 (see LICENSE). You may use it free of charge and
+read its source. You may not redistribute it or modified versions of it.
 
-Trademarks and artwork
-----------------------
+Names and artwork
+-----------------
 "UBX", "UBX Cloud", "ContraScan", the ContraScan logo and the character artwork
 in assets/branding and crates/contrascan-gui/assets are trademarks and
-copyrighted works of UBX Cloud. They are included so the official build can be
-reproduced. The Apache License does not grant permission to use them (section
-6). If you distribute a modified version, replace the names and the artwork.
+copyrighted works of UBX Cloud. They are in the repository so that the official
+build can be reproduced and checked.
 
 Threat intelligence
 -------------------
@@ -19,5 +20,7 @@ a work of the United States Government.
 
 Third party software
 --------------------
-ContraScan is built from open source Rust crates, each under its own license
-(mostly MIT or Apache 2.0). Cargo.lock lists the exact versions.
+ContraScan is built from Rust crates by other authors, each under its own
+license (mostly MIT or Apache 2.0). THIRD-PARTY-LICENSES.txt lists every one
+that goes into the Windows programs, with its license text. Cargo.lock has the
+exact versions.

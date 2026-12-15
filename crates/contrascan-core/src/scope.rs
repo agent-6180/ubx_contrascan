@@ -190,6 +190,16 @@ pub fn never_scan() -> Vec<(Ipv4Range, &'static str)> {
     ]
 }
 
+/// The blocks [`is_non_public`] covers, as text.
+pub const NON_PUBLIC_BLOCKS: [&str; 6] = [
+    "127.0.0.0/8",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "100.64.0.0/10",
+    "169.254.0.0/16",
+];
+
 /// Non-public address space: loopback, RFC 1918, CGNAT, link-local.
 pub fn is_non_public(ip: Ipv4Addr) -> bool {
     ip.is_loopback() || ip.is_private() || ip.is_link_local() || {
@@ -244,6 +254,12 @@ impl TargetSet {
             count,
             notes,
         })
+    }
+
+    /// True when no target is a public address (private, loopback, link-local or carrier NAT only).
+    pub fn all_non_public(&self) -> bool {
+        let private: Vec<Ipv4Range> = NON_PUBLIC_BLOCKS.iter().map(|s| parse_token(s).expect("static")).collect();
+        !self.ranges.is_empty() && subtract(&self.ranges, &merge(private)).is_empty()
     }
 
     pub fn ranges(&self) -> &[Ipv4Range] {
@@ -316,14 +332,7 @@ impl Authorization {
     pub fn check(&self, targets: &TargetSet) -> Result<Vec<String>, Vec<Ipv4Range>> {
         let mut allowed = self.merged();
         if self.allow_non_public {
-            for s in [
-                "127.0.0.0/8",
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "100.64.0.0/10",
-                "169.254.0.0/16",
-            ] {
+            for s in NON_PUBLIC_BLOCKS {
                 allowed.push(parse_token(s).expect("static"));
             }
             allowed = merge(allowed);

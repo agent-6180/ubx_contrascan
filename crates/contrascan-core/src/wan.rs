@@ -25,9 +25,14 @@ use std::net::{IpAddr, Ipv4Addr};
 
 /// IPv4-only echo services, asked in order. Each returns the caller's address
 /// as plain text. Two matching answers are required.
+///
+/// UBX Cloud's own echo comes first (ubxcloud.com has no IPv6 address, and the
+/// server does not log these requests). One independent service has to agree
+/// with it: a single source cannot tell when a connection leaves through more
+/// than one address, and a wrong answer here would point a scan at someone else.
 pub const ECHO_SERVICES: &[(&str, &str)] = &[
+    ("ubxcloud.com", "https://ubxcloud.com/contrascan/ip"),
     ("ipify.org", "https://api.ipify.org"),
-    ("checkip.amazonaws.com", "https://checkip.amazonaws.com"),
     ("icanhazip.com", "https://ipv4.icanhazip.com"),
 ];
 
@@ -241,6 +246,8 @@ pub enum Vantage {
     Outside,
     /// The public address of this connection is not known.
     Unknown,
+    /// Every target is a private address: a look around the local network, not a view from the internet.
+    Local,
 }
 
 impl Vantage {
@@ -249,11 +256,15 @@ impl Vantage {
             Vantage::Inside => "inside view",
             Vantage::Outside => "outside view",
             Vantage::Unknown => "vantage unknown",
+            Vantage::Local => "local network view",
         }
     }
 }
 
 pub fn vantage(wan: Option<&WanInfo>, targets: &TargetSet) -> Vantage {
+    if targets.all_non_public() {
+        return Vantage::Local;
+    }
     match wan {
         None => Vantage::Unknown,
         Some(w) if targets.contains(w.ip) => Vantage::Inside,

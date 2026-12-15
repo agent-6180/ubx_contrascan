@@ -87,7 +87,7 @@ jobs:
           $dir = "dist\UBX-ContraScan-$v-win-x64"
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item target\release\ContraScan.exe, target\release\contrascan-cli.exe $dir
-          Copy-Item README.md, CHANGELOG.md, LICENSE, NOTICE $dir
+          Copy-Item README.md, CHANGELOG.md, LICENSE, NOTICE, THIRD-PARTY-LICENSES.txt $dir
           Get-FileHash "$dir\*.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$dir\SHA256SUMS.txt"
           Compress-Archive -Path "$dir\*" -DestinationPath "dist\UBX-ContraScan-$v-win-x64.zip" -Force
       - uses: actions/upload-artifact@v4
@@ -111,3 +111,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test core and CLI
         run: cargo test --locked -p contrascan-core -p contrascan-cli
+      - name: Third party license list matches Cargo.lock
+        run: |
+          cargo fetch --locked --target x86_64-pc-windows-msvc
+          python3 scripts/third-party-licenses.py --check

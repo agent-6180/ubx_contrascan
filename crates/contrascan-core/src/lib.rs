@@ -7,6 +7,7 @@
 //! - [`intel`]: threat-intel corpus (hot / exploited / previously exploited / risky), signed updates
 //! - [`asn`]: ASN prefix proposals (RIPEstat, with org-profile snapshots offline)
 //! - [`wan`]: public address and registered-block detection, inside/outside vantage
+//! - [`lan`]: the private subnet this PC is on, for local network scans
 //! - [`org`]: optional organization profile (network presets, ticketing defaults)
 //! - [`diff`]: what changed since the last scan of the same addresses
 //! - [`fixplan`]: findings grouped into actions
@@ -26,6 +27,7 @@ pub mod identify;
 pub mod intel;
 #[cfg(feature = "lab")]
 pub mod lab;
+pub mod lan;
 pub mod mitigations;
 #[cfg(feature = "online")]
 pub mod net;

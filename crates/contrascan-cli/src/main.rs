@@ -68,6 +68,11 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Show the local network this PC is on (its private subnet), as `scan --my-lan` would use it. Sends nothing.
+    Lan {
+        #[arg(long)]
+        json: bool,
+    },
     /// List port profiles and their exact ports.
     Profiles,
     /// Threat-intel corpus: status, show, update, and publisher tools (build, keygen, sign, verify).
@@ -176,7 +181,7 @@ enum Speed {
 #[derive(Args)]
 struct ScanArgs {
     /// Targets: IPs, CIDRs, ranges (a.b.c.d-e.f.g.h or a.b.c.d-N), comma or space separated.
-    #[arg(short, long, required_unless_present_any = ["targets_file", "my_ip", "my_range"])]
+    #[arg(short, long, required_unless_present_any = ["targets_file", "my_ip", "my_range", "my_lan"])]
     target: Vec<String>,
     /// Scan the public address this connection appears from (detected; see `contrascan-cli wan`).
     #[arg(long)]
@@ -184,6 +189,12 @@ struct ScanArgs {
     /// Scan the registered block around that address, when it is small enough to be one organization's.
     #[arg(long, conflicts_with = "my_ip")]
     my_range: bool,
+    /// Scan the local network this PC is on: its own private subnet, up to 1,024 addresses
+    /// (see `contrascan-cli lan`). Uses the local-network port profile unless you choose one,
+    /// and always needs --i-am-authorized or a scope file: a network you are plugged into is
+    /// not automatically yours to scan.
+    #[arg(long, conflicts_with_all = ["my_ip", "my_range"])]
+    my_lan: bool,
     /// State that the targets of this run are yours, or that you have written permission to scan
     /// them. Recorded in the report. Without it, public targets need --scope-file or --authorize.
     #[arg(long)]
@@ -198,8 +209,9 @@ struct ScanArgs {
     #[arg(short = 'x', long)]
     exclude: Vec<String>,
     /// Port profile (see `contrascan-cli profiles`).
-    #[arg(short, long, default_value = "rapid-edge")]
-    profile: String,
+    /// Default: rapid-edge, or local-network with --my-lan.
+    #[arg(short, long)]
+    profile: Option<String>,
     /// Explicit port list, overrides --profile (e.g. 22,80,443,8000-8100).
     #[arg(long)]
     ports: Option<String>,
@@ -348,6 +360,15 @@ fn run(cli: Cli) -> Result<i32> {
             })
         }
         Cmd::Scan(a) => scan(a),
+        Cmd::Lan { json } => {
+            let nets = lan::detect();
+            if json {
+                println!("{}", serde_json::to_string_pretty(&nets)?);
+            } else {
+                print_lan(&nets);
+            }
+            Ok(if nets.is_empty() { 1 } else { 0 })
+        }
         Cmd::Wan { ip, json } => {
             let w = match ip {
                 Some(ip) => wan::lookup(ip),
@@ -383,6 +404,47 @@ fn run(cli: Cli) -> Result<i32> {
 fn read_report(p: &std::path::Path) -> Result<JobReport> {
     let text = std::fs::read_to_string(p).with_context(|| format!("read {}", p.display()))?;
     serde_json::from_str(&text).with_context(|| format!("{} is not a ContraScan report.json", p.display()))
+}
+
+fn print_lan(nets: &[lan::LocalNet]) {
+    if nets.is_empty() {
+        println!("No private network found on this PC.");
+        return;
+    }
+    for (i, n) in nets.iter().enumerate() {
+        let mut tags: Vec<&str> = Vec::new();
+        if n.primary {
+            tags.push("used for the internet");
+        }
+        if n.virtual_adapter {
+            tags.push("looks like a VPN or virtual adapter");
+        }
+        let tags = if tags.is_empty() {
+            String::new()
+        } else {
+            format!("  ({})", tags.join(", "))
+        };
+        println!(
+            "{} {}  {} addresses  this PC is {} on {}{}",
+            if i == 0 { "Local network:   " } else { "Also on:         " },
+            n.range,
+            n.range.len(),
+            n.ip,
+            n.interface,
+            tags
+        );
+    }
+    match lan::offer(nets) {
+        lan::LanOffer::Offer(n) => println!(
+            "Scan it:          contrascan-cli scan --my-lan --i-am-authorized   ({}, only if this network is yours)",
+            n.range
+        ),
+        lan::LanOffer::TooLarge(n) => println!(
+            "Too large for --my-lan ({} addresses): name the part you want with --target.",
+            n.range.len()
+        ),
+        lan::LanOffer::None => {}
+    }
 }
 
 fn print_wan(w: &wan::WanInfo) {
@@ -465,6 +527,29 @@ fn scan(a: ScanArgs) -> Result<i32> {
         target_text.push_str(&add);
         detected = Some(w);
     }
+    if a.my_lan {
+        let nets = lan::detect();
+        let net = match lan::offer(&nets) {
+            lan::LanOffer::Offer(n) => n,
+            lan::LanOffer::TooLarge(n) => {
+                return Err(anyhow!(ScopeError::NotAuthorized(format!(
+                    "this PC is on {} ({} addresses, adapter {}). That is too large to scan as one block: \
+                     name the part you want with --target",
+                    n.range,
+                    n.range.len(),
+                    n.interface
+                ))))
+            }
+            lan::LanOffer::None => return Err(anyhow!("this PC has no private network address: name the range with --target")),
+        };
+        if !a.output.json {
+            print_lan(&nets);
+        }
+        if !target_text.is_empty() {
+            target_text.push(',');
+        }
+        target_text.push_str(&net.range.to_string());
+    }
     if let Some(f) = &a.targets_file {
         let t = std::fs::read_to_string(f).with_context(|| format!("read {}", f.display()))?;
         target_text.push('\n');
@@ -476,9 +561,15 @@ fn scan(a: ScanArgs) -> Result<i32> {
         None => PUBLIC_MAX_ADDRESSES,
     });
     let targets = TargetSet::parse(&target_text, &a.exclude.join(","), max_addresses)?;
-    let (port_label, ports) = resolve_ports(Some(&a.profile), a.ports.as_deref())?;
+    let profile_id = a
+        .profile
+        .clone()
+        .unwrap_or_else(|| if a.my_lan { "local-network" } else { "rapid-edge" }.to_string());
+    let (port_label, ports) = resolve_ports(Some(&profile_id), a.ports.as_deref())?;
 
-    let mut auth = Authorization::new(!a.strict_scope);
+    // Private addresses are normally allowed without listing them (labs, your own bench).
+    // --my-lan is different: the network this PC happens to be on has to be claimed.
+    let mut auth = Authorization::new(!a.strict_scope && !a.my_lan);
     if let Some(f) = &a.scope_file {
         let t = std::fs::read_to_string(f).with_context(|| format!("read scope file {}", f.display()))?;
         auth.add_file_contents(&t, &format!("scope file {}", f.display()))?;
@@ -498,6 +589,9 @@ fn scan(a: ScanArgs) -> Result<i32> {
         if wan::vantage(Some(w), &targets) == wan::Vantage::Inside {
             caveats.push(wan::inside_caveat(w.ip));
         }
+    }
+    if lan::touches_local_network(&targets) {
+        caveats.push(lan::local_view_note());
     }
     let baseline = match &a.baseline {
         Some(p) => Some(read_report(p)?),

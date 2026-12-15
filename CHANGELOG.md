@@ -5,6 +5,10 @@
 - **Scan what is yours in two clicks.** ContraScan finds the public address of
   your connection and the network block it is registered in, and offers both.
   Tick one box to state the addresses are yours, then Scan.
+- **Local network scan.** "My local network" scans the private subnet your PC
+  is on, with a port list made for the inside: file sharing, remote desktop,
+  printers, hypervisors, storage, databases and device admin pages. The report
+  says plainly that this is a view from inside, not what the internet reaches.
 - **Inside or outside view.** A scan of your own address from behind it is not
   what the internet sees, and the report says so. Save a network by name and
   scan it from another connection to get the real outside view.
