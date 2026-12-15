@@ -44,6 +44,24 @@ jobs:
           # exit 2 = completed with high/critical findings, which the lab is built to produce
           if ($LASTEXITCODE -ne 2) { throw "unexpected exit code $LASTEXITCODE" }
           .\target\release\contrascan-cli.exe --version
+      - name: Smoke test (desktop app draws a window, loopback lab only)
+        # Hosted runners have no GPU: this exercises the Direct3D 12 software path that
+        # VMs, RDP and Citrix sessions use. The picture is kept as an artifact.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:CONTRASCAN_CONFIG_DIR = "$env:RUNNER_TEMP\cs-config"
+          $p = Start-Process -FilePath .\target\release\ContraScan.exe -ArgumentList '--screenshot','gui-findings.png','--view','findings' -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the desktop app did not finish in 120 s" }
+          if (-not (Test-Path gui-findings.png)) { throw "no screenshot was written (exit code $($p.ExitCode))" }
+          "screenshot written: $((Get-Item gui-findings.png).Length) bytes"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: gui-smoke
+          path: gui-*.png
+          if-no-files-found: warn
       - name: Package
         shell: pwsh
         run: |
