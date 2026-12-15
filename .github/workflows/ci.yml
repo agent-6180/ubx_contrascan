@@ -3,7 +3,6 @@ name: ci
 on:
   push:
     branches: [main]
-    tags: ["v*"]
     paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
   release:
@@ -22,7 +21,7 @@ jobs:
     # Primary target. Tests use the loopback fixture lab only: no external traffic.
     runs-on: windows-latest
     permissions:
-      contents: write # release step on v* tags
+      contents: write # attaches the zip when a release is published
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -97,11 +96,13 @@ jobs:
           name: UBX-ContraScan-win-x64
           path: dist/*.zip
       - name: Attach to the release
-        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        # Only the release event builds the download. A tag push used to start a second, competing
+        # build of the same zip, because publishing a release in the web page also creates the tag.
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.zip
-          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          tag_name: ${{ github.event.release.tag_name }}
 
   linux:
     runs-on: ubuntu-latest
