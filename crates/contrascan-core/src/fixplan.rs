@@ -71,6 +71,10 @@ fn bucket_of(a: &Assessment) -> Option<FixBucket> {
 pub fn fix_plan(r: &JobReport) -> Vec<FixGroup> {
     let mut groups: BTreeMap<String, (FixGroup, BTreeMap<IpAddr, Vec<u16>>)> = BTreeMap::new();
     for a in &r.assessments {
+        // Rows the operator confirmed fixed on the host are listed apart, not as work to do.
+        if r.confirmed_fixed(a) {
+            continue;
+        }
         let Some(bucket) = bucket_of(a) else { continue };
         let tier = a.intel.as_ref().map(|i| i.tier);
         let e = groups.entry(a.check_id.clone()).or_insert_with(|| {
@@ -193,8 +197,26 @@ pub fn fix_plan_markdown(r: &JobReport) -> String {
         "\n\nPatch level cannot be seen from the network. Unless an item says verified, it means the conditions for \
          the attack are exposed: confirm on the host, then fix.\n",
     );
-    if plan.is_empty() {
+    let confirmed: Vec<&crate::contracts::Confirmation> = r.confirmations.iter().filter(|c| c.applies()).collect();
+    let lapsed: Vec<&crate::contracts::Confirmation> = r.confirmations.iter().filter(|c| !c.applies()).collect();
+    if plan.is_empty() && confirmed.is_empty() {
         s.push_str("\nNothing actionable was found by the checks that completed. See coverage below before treating that as safe.\n");
+    } else if plan.is_empty() {
+        s.push_str(
+            "\nNothing is left to do beyond what the operator confirmed fixed, listed below. See coverage before treating that as safe.\n",
+        );
+    }
+    if !lapsed.is_empty() {
+        s.push_str("\n**Confirm again:** these were marked fixed on the host, and that no longer covers what the scan shows. They are back in the plan.\n\n");
+        for c in &lapsed {
+            s.push_str(&format!(
+                "- {}:{} {}: {}\n",
+                c.ip,
+                c.port,
+                md(&c.title),
+                md(c.lapsed.as_deref().unwrap_or_default())
+            ));
+        }
     }
     let mut n = 0;
     for bucket in [
@@ -242,6 +264,24 @@ pub fn fix_plan_markdown(r: &JobReport) -> String {
             if !g.limitations.is_empty() {
                 s.push_str(&format!("- **What this does not prove:** {}\n", md(&g.limitations)));
             }
+        }
+    }
+    if !confirmed.is_empty() {
+        s.push_str("\n## Confirmed fixed on the host\n\n");
+        s.push_str(
+            "Operator statements, not scan results. The scan still matches these, because patch level cannot be seen \
+             from the network. Each lapses when a new CVE is listed for the check or the service reports a different version.\n\n",
+        );
+        for c in &confirmed {
+            s.push_str(&format!(
+                "- {}:{} {} ({} on {}: {})\n",
+                c.ip,
+                c.port,
+                md(&c.title),
+                md(&c.confirmed_by),
+                c.confirmed_at.format("%Y-%m-%d"),
+                md(&c.note)
+            ));
         }
     }
     s.push_str("\n## Coverage\n\n");

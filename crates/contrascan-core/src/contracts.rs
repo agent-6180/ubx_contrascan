@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::net::IpAddr;
 
 /// Schema version for every event and report produced by this engine.
-pub const SCHEMA_VERSION: &str = "1.1";
+pub const SCHEMA_VERSION: &str = "1.2";
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Serialize u64 counters as decimal strings, accept either form on input.
@@ -459,6 +459,48 @@ pub struct EventEnvelope {
     pub event: Event,
 }
 
+/// An operator's statement that a finding was checked on the host and is fixed.
+/// Never produced by the engine: the row it is about keeps its tier, outcome and
+/// evidence. See [`crate::confirm`]. Schema 1.2.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Confirmation {
+    pub check_id: String,
+    pub ip: IpAddr,
+    pub port: u16,
+    /// Title of the finding when it was confirmed.
+    pub title: String,
+    /// CVEs the finding listed when it was confirmed.
+    pub cves: Vec<String>,
+    /// Product and version the endpoint reported when it was confirmed ("" = not identified).
+    pub observed: String,
+    pub confirmed_by: String,
+    pub confirmed_at: DateTime<Utc>,
+    /// How it was checked on the host. Operator text.
+    pub note: String,
+    /// Why it no longer covers what the report shows. None = it applies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lapsed: Option<String>,
+}
+
+impl Confirmation {
+    /// Same check on the same endpoint.
+    pub fn is_about(&self, a: &Assessment) -> bool {
+        self.ip == a.ip && self.port == a.port && self.check_id == a.check_id
+    }
+    pub fn applies(&self) -> bool {
+        self.lapsed.is_none()
+    }
+    /// One line for reports: who, when and how.
+    pub fn statement(&self) -> String {
+        format!(
+            "confirmed fixed on the host by {} on {}: {}",
+            self.confirmed_by,
+            self.confirmed_at.format("%Y-%m-%d"),
+            self.note
+        )
+    }
+}
+
 /// Complete, self-describing job report (report.json in exports).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct JobReport {
@@ -471,6 +513,30 @@ pub struct JobReport {
     /// Call to action from the intel pack used for this job. Schema 1.1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cta: Option<crate::intel::Cta>,
+    /// Operator confirmations about rows of this report, applying or lapsed. Schema 1.2.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub confirmations: Vec<Confirmation>,
+}
+
+impl JobReport {
+    /// The operator confirmation about this row, applying or lapsed.
+    pub fn confirmation(&self, a: &Assessment) -> Option<&Confirmation> {
+        self.confirmations.iter().find(|c| c.is_about(a))
+    }
+    /// True when the operator confirmed this row fixed on the host and that still applies.
+    pub fn confirmed_fixed(&self, a: &Assessment) -> bool {
+        self.confirmation(a).map(Confirmation::applies).unwrap_or(false)
+    }
+    /// High and critical findings (verified or potential) still left to do: the ones the
+    /// operator has not confirmed fixed on the host. The CLI exits with code 2 when there are any.
+    pub fn serious_open_findings(&self) -> usize {
+        self.assessments
+            .iter()
+            .filter(|a| matches!(a.outcome, Outcome::VerifiedFinding | Outcome::PotentiallyAffected))
+            .filter(|a| matches!(a.severity, Severity::Critical | Severity::High))
+            .filter(|a| !self.confirmed_fixed(a))
+            .count()
+    }
 }
 
 /// Strip control characters and cap length of remote-controlled text.

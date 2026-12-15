@@ -287,3 +287,61 @@ async fn pause_blocks_new_probes_until_resume() {
     }
     assert_eq!(final_state, Some(JobState::Completed));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_confirmation_made_from_one_scan_applies_to_the_next_scan_of_the_same_endpoint() {
+    let lab = lab::start().await.unwrap();
+    let (rb, _) = tokio::time::timeout(
+        Duration::from_secs(60),
+        run_to_end(start_job(spec_for(&lab, fast()), &Authorization::new(true)).unwrap()),
+    )
+    .await
+    .expect("first scan finished");
+    let first = rb.report().unwrap();
+    let port = lab.port_of("ssh-regresshion-range").unwrap();
+    let row = first
+        .assessments
+        .iter()
+        .find(|a| a.port == port && a.check_id == "UBX-PA-OPENSSH-REGRESSHION")
+        .expect("the banner is in the regreSSHion range")
+        .clone();
+    assert!(first.confirmations.is_empty());
+    let open_before = first.serious_open_findings();
+    assert!(open_before >= 1);
+
+    let c = confirm::confirm(
+        &row,
+        &first.services,
+        "tester",
+        "distribution package carries the backported fix",
+        chrono::Utc::now(),
+    )
+    .unwrap();
+    assert_eq!(c.observed, "OpenSSH 9.6p1");
+
+    // The front ends hand the stored confirmations to the builder before the job starts.
+    let mut h = start_job(spec_for(&lab, fast()), &Authorization::new(true)).unwrap();
+    let mut rb = ReportBuilder {
+        confirmations: vec![c],
+        ..Default::default()
+    };
+    tokio::time::timeout(Duration::from_secs(60), async {
+        while let Some(ev) = h.events.recv().await {
+            rb.apply(&ev);
+        }
+        let _ = h.join.await;
+    })
+    .await
+    .expect("second scan finished");
+    let second = rb.report().unwrap();
+    assert_ne!(second.job.job_id, first.job.job_id);
+    let again = second
+        .assessments
+        .iter()
+        .find(|a| a.port == port && a.check_id == "UBX-PA-OPENSSH-REGRESSHION")
+        .expect("the scan still sees it: nothing on the wire changed");
+    assert_eq!(again.outcome, Outcome::PotentiallyAffected);
+    assert!(second.confirmed_fixed(again), "{:?}", second.confirmations);
+    assert_eq!(second.serious_open_findings(), open_before - 1);
+    assert_eq!(second.confirmations.len(), 1);
+}

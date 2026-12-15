@@ -37,7 +37,7 @@ fn main() -> eframe::Result<()> {
                 println!("  --scan <AS64500 | targets>    fill in this scan after the splash (targets: comma separated IP/CIDR/range)");
                 println!("  --open-report <report.json>   view a finished report (e.g. from contrascan-cli --out)");
                 println!(
-                    "  --screenshot <file.png> [--view splash|findings|details|advanced|services|coverage|settings|about|fixplan|changes]"
+                    "  --screenshot <file.png> [--view splash|findings|details|confirm|confirmed|advanced|services|coverage|settings|about|fixplan|changes]"
                 );
                 println!("  CONTRASCAN_RENDERER=glow|wgpu  force a renderer (default: Direct3D 12 / software on Windows)");
                 println!("For headless scanning use the CLI: contrascan-cli --help");

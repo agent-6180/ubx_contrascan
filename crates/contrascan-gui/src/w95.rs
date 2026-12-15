@@ -51,12 +51,16 @@ pub fn apply(ctx: &egui::Context) {
     v.widgets.open.bg_fill = NAVY;
     v.widgets.open.weak_bg_fill = NAVY;
     v.widgets.open.fg_stroke = Stroke::new(1.0_f32, LIGHT);
-    ctx.set_visuals(v);
-
-    let mut style = (*ctx.style()).clone();
-    style.spacing.item_spacing = egui::vec2(6.0, 5.0);
-    style.spacing.button_padding = egui::vec2(8.0, 3.0);
-    ctx.set_style(style);
+    // egui keeps one style per theme and follows the system theme where it can read it (Windows).
+    // Styling only the theme that is active at start left a PC in the other mode drawing with
+    // egui's defaults, such as a pale selection under white text. Set both and pin the theme.
+    ctx.set_theme(egui::ThemePreference::Light);
+    ctx.set_visuals_of(egui::Theme::Light, v.clone());
+    ctx.set_visuals_of(egui::Theme::Dark, v);
+    ctx.all_styles_mut(|style| {
+        style.spacing.item_spacing = egui::vec2(6.0, 5.0);
+        style.spacing.button_padding = egui::vec2(8.0, 3.0);
+    });
 }
 
 fn bevel(painter: &egui::Painter, r: egui::Rect, raised: bool) {

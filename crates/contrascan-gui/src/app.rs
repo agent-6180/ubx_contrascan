@@ -44,6 +44,8 @@ enum Tab {
     Exploited,
     Previous,
     Risky,
+    /// Rows the operator confirmed fixed on the host. Shown once there is one.
+    Confirmed,
     All,
     Services,
     Coverage,
@@ -107,6 +109,13 @@ pub struct App {
     settings: Settings,
     /// None = public edition: no network presets, no helpdesk integration.
     org: Option<OrgProfile>,
+    /// Where the organization profile was read from, shown so the edition is never a surprise.
+    org_path: Option<PathBuf>,
+    /// The operator's "checked on the host, fixed" statements on this PC.
+    confirm_store: contrascan_core::confirm::ConfirmStore,
+    /// The row whose confirmation window is open.
+    confirm_dialog: Option<(String, std::net::IpAddr, u16)>,
+    confirm_note: String,
     // public edition scope inputs
     choice: Choice,
     /// Private networks this PC is on, read from its own adapter table at start. Nothing is sent.
@@ -196,9 +205,11 @@ impl App {
         w95::apply(&cc.egui_ctx);
         let mut settings = store::load_settings();
         let mut startup_status = None;
+        let mut org_path = None;
         let org = match contrascan_core::org::load() {
             Ok(Some((p, path))) => {
                 startup_status = Some((format!("Org profile {} loaded from {}", p.name, path.display()), false));
+                org_path = Some(path);
                 Some(p)
             }
             Ok(None) => None,
@@ -226,6 +237,19 @@ impl App {
             settings.ticketing.freshservice.department_id,
             settings.ticketing.freshservice.department_name.clone(),
         );
+        // Addresses saved by another edition are not offered: a settings file left by an
+        // organization edition must not put that organization's ranges in front of a public user.
+        let (last_targets, last_exclusions) = store::reusable_scope(&settings, org.as_ref().map(|o| o.name.as_str()));
+        // A screenshot run never reads the operator's own confirmations.
+        let confirm_store = if screenshot.is_some() {
+            Default::default()
+        } else {
+            let (st, warn) = contrascan_core::confirm::load();
+            if let Some(w) = warn {
+                startup_status = Some((w, true));
+            }
+            st
+        };
         let mut app = Self {
             rt: tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
@@ -237,11 +261,7 @@ impl App {
             wan: None,
             wan_busy: false,
             wan_error: None,
-            other_targets: if org.is_none() {
-                settings.last_targets.clone()
-            } else {
-                String::new()
-            },
+            other_targets: if org.is_none() { last_targets.clone() } else { String::new() },
             attested_for: None,
             save_name: String::new(),
             baseline: None,
@@ -256,8 +276,8 @@ impl App {
             asn_status: String::new(),
             asn_busy: false,
             prefix_selected: Vec::new(),
-            targets: settings.last_targets.clone(),
-            exclusions: settings.last_exclusions.clone(),
+            targets: last_targets,
+            exclusions: last_exclusions,
             port_profile: if settings.last_profile.is_empty() {
                 "rapid-edge".into()
             } else {
@@ -303,6 +323,10 @@ impl App {
             screenshot,
             settings,
             org,
+            org_path,
+            confirm_store,
+            confirm_dialog: None,
+            confirm_note: String::new(),
         };
         // Every start opens on "My public IP": a local-network port list left over from the
         // last run would be the wrong default for it.
@@ -335,6 +359,13 @@ impl App {
             {
                 Ok(r) => {
                     app.rb = ReportBuilder::from_report(r);
+                    // The report's own statements stay; this PC's are considered as well.
+                    for c in app.confirm_store.items.clone() {
+                        app.rb
+                            .confirmations
+                            .retain(|x| !(x.ip == c.ip && x.port == c.port && x.check_id == c.check_id));
+                        app.rb.confirmations.push(c);
+                    }
                     app.opened_report = true;
                     app.finish_handled = true;
                     app.tab = if app.tab_rows(Tab::Hot).is_empty() { Tab::All } else { Tab::Hot };
@@ -585,6 +616,7 @@ impl App {
             self.targets.clone()
         };
         self.settings.last_exclusions = self.exclusions.clone();
+        self.settings.last_scope_edition = store::edition_tag(self.org.as_ref().map(|o| o.name.as_str()));
         self.settings.last_profile = self.port_profile.clone();
         self.settings.last_ports = self.ports_text.clone();
         let _ = store::save_settings(&self.settings);
@@ -660,9 +692,11 @@ impl App {
                 self.events = Some(rx);
                 self.rb = ReportBuilder {
                     cta: Some(self.intel.cta.clone()),
+                    confirmations: self.confirm_store.items.clone(),
                     ..Default::default()
                 };
                 self.selected = None;
+                self.confirm_dialog = None;
                 self.ticket_errors.clear();
                 self.status = None;
                 self.baseline = None;
@@ -1056,6 +1090,7 @@ impl eframe::App for App {
         self.about_window(ctx);
         self.fixplan_window(ctx);
         self.changes_window(ctx);
+        self.confirm_window(ctx);
 
         if self.running() || !self.pending.is_empty() || self.asn_busy || self.wan_busy {
             ctx.request_repaint_after(Duration::from_millis(250));
@@ -1295,6 +1330,15 @@ impl App {
 
     /// Org edition: the profile's network presets, a custom ASN, or one /24.
     fn org_scope(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        // Network presets come from a profile file on this PC, never from the program:
+        // say so, and say where the file is, so nobody takes them for built-in defaults.
+        let org_line = format!("{} profile: network presets come from a file on this PC", self.org_name());
+        let org_hover = format!(
+            "{}\nRemove or rename that file and ContraScan starts as the public edition, with no preset networks.",
+            self.org_path.as_ref().map(|p| p.display().to_string()).unwrap_or_default()
+        );
+        ui.add(egui::Label::new(RichText::new(org_line).small().color(w95::NOTE)).truncate())
+            .on_hover_text(org_hover);
         w95::group(ui, "What do you want to scan?", |ui| {
             egui::Grid::new("scope_choice").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.radio_value(&mut self.mode, ScanMode::Asn, RichText::new("Entire ASN").strong());
@@ -1750,6 +1794,7 @@ impl App {
             Some(o) => format!("{} profile", o.name),
             None => "Public edition".to_string(),
         };
+        let profile_path = self.org_path.as_ref().map(|p| p.display().to_string());
         let license = env!("CARGO_PKG_LICENSE");
         egui::Window::new(w95::title("About ContraScan"))
             .open(&mut open)
@@ -1763,6 +1808,16 @@ impl App {
                     ui.vertical(|ui| {
                         ui.label(RichText::new(format!("UBX ContraScan {ENGINE_VERSION}")).strong().size(17.0));
                         ui.label(edition);
+                        if let Some(p) = &profile_path {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!("Profile file: {p}. Without it this is the public edition."))
+                                        .small()
+                                        .color(w95::NOTE),
+                                )
+                                .wrap(),
+                            );
+                        }
                         ui.add(
                             egui::Label::new(
                                 "Shows what a network exposes to the internet, and which of it attackers are using right now.",
@@ -2115,15 +2170,19 @@ impl App {
             )
         };
         let tier = |a: &Assessment| a.intel.as_ref().map(|i| i.tier);
+        // A row the operator confirmed fixed on the host leaves its tier tab for its own.
+        // It stays under All, with the scan result unchanged.
+        let open = |a: &Assessment| !self.rb.confirmed_fixed(a);
         let mut rows: Vec<Assessment> = self
             .rb
             .assessments
             .iter()
             .filter(|a| match tab {
-                Tab::Hot => actionable(a) && tier(a) == Some(Tier::Hot),
-                Tab::Exploited => actionable(a) && tier(a) == Some(Tier::Exploited),
-                Tab::Previous => actionable(a) && tier(a) == Some(Tier::PreviouslyExploited),
-                Tab::Risky => actionable(a) && tier(a) == Some(Tier::Risky),
+                Tab::Hot => actionable(a) && tier(a) == Some(Tier::Hot) && open(a),
+                Tab::Exploited => actionable(a) && tier(a) == Some(Tier::Exploited) && open(a),
+                Tab::Previous => actionable(a) && tier(a) == Some(Tier::PreviouslyExploited) && open(a),
+                Tab::Risky => actionable(a) && tier(a) == Some(Tier::Risky) && open(a),
+                Tab::Confirmed => actionable(a) && !open(a),
                 Tab::All => self.show_info || actionable(a),
                 _ => false,
             })
@@ -2162,8 +2221,12 @@ impl App {
                 w95::BLACK,
             ),
             (Tab::Risky, format!("Still risky ({})", self.tab_rows(Tab::Risky).len()), w95::BLACK),
-            (Tab::All, format!("All ({})", self.tab_rows(Tab::All).len()), w95::BLACK),
         ];
+        let confirmed = self.tab_rows(Tab::Confirmed).len();
+        if confirmed > 0 || self.tab == Tab::Confirmed {
+            tabs.push((Tab::Confirmed, format!("Confirmed fixed ({confirmed})"), w95::GREEN));
+        }
+        tabs.push((Tab::All, format!("All ({})", self.tab_rows(Tab::All).len()), w95::BLACK));
         if self.advanced {
             tabs.push((Tab::Services, format!("Services ({})", self.rb.services.len()), w95::BLACK));
             tabs.push((Tab::Coverage, "Coverage".into(), w95::BLACK));
@@ -2198,9 +2261,13 @@ impl App {
             }
         });
         ui.label(
-            RichText::new("HOT means the attack precondition is exposed. Patch level can't be seen from the network: confirm on the host.")
-                .small()
-                .color(w95::DARK),
+            RichText::new(if self.tab == Tab::Confirmed {
+                "Your statements, not scan results. Each lapses when a new CVE is listed for the check or the service reports a different version."
+            } else {
+                "HOT means the attack precondition is exposed. Patch level can't be seen from the network: check on the host, then open Details to mark it confirmed fixed."
+            })
+            .small()
+            .color(w95::DARK),
         );
         let sel = self
             .selected
@@ -2224,7 +2291,10 @@ impl App {
                     .as_ref()
                     .map(|a| {
                         let k = ticketing::dedup_key(a);
-                        ticketing::is_ticketable(a) && !self.deliveries.contains_key(&k) && !self.pending.contains(&k)
+                        ticketing::is_ticketable(a)
+                            && !self.deliveries.contains_key(&k)
+                            && !self.pending.contains(&k)
+                            && !self.rb.confirmed_fixed(a)
                     })
                     .unwrap_or(false);
                 if w95::button_sized(ui, "Create ticket", can, egui::vec2(140.0, 28.0), false).clicked() {
@@ -2296,6 +2366,7 @@ impl App {
             let msg = match (self.rb.job.is_some(), tab) {
                 (false, _) => "No scan yet. Choose what to scan on the left and press Scan.",
                 (true, Tab::Hot) => "Nothing matches this week's hot list. Check the other tabs; a quiet result is not proof of safety.",
+                (true, Tab::Confirmed) => "Nothing is marked confirmed fixed. Open Details on a finding after you checked the host.",
                 (true, _) => "Nothing in this group.",
             };
             ui.label(RichText::new(msg).color(w95::DARK));
@@ -2349,19 +2420,34 @@ impl App {
                     row.set_selected(sel);
                     let fg = if sel { Color32::WHITE } else { w95::BLACK };
                     row.col(|ui| {
-                        let (text, bg) = badge(a);
+                        let scan = badge(a);
+                        let conf = self.rb.confirmation(a);
+                        let (text, bg) = match &conf {
+                            Some(c) if c.applies() => ("CONFIRMED", w95::GREEN),
+                            _ => scan,
+                        };
+                        let kev = a
+                            .intel
+                            .as_ref()
+                            .and_then(|i| i.kev_date_added.as_deref().map(|d| format!("CISA KEV {d}")))
+                            .unwrap_or_else(|| "Not on CISA KEV".into());
                         ui.add(egui::Label::new(
                             RichText::new(format!(" {text} "))
                                 .strong()
                                 .color(Color32::WHITE)
                                 .background_color(bg),
                         ))
-                        .on_hover_text(
-                            a.intel
-                                .as_ref()
-                                .and_then(|i| i.kev_date_added.as_deref().map(|d| format!("CISA KEV {d}")))
-                                .unwrap_or_else(|| "Not on CISA KEV".into()),
-                        );
+                        .on_hover_text(match &conf {
+                            Some(c) if c.applies() => {
+                                format!("Operator statement: {}.\nThe scan still says {} ({kev}).", c.statement(), scan.0)
+                            }
+                            Some(c) => format!(
+                                "{kev}\nA confirmation from {} no longer applies: {}.",
+                                c.confirmed_at.format("%Y-%m-%d"),
+                                c.lapsed.as_deref().unwrap_or_default()
+                            ),
+                            None => kev,
+                        });
                     });
                     row.col(|ui| {
                         ui.label(RichText::new(a.target()).monospace().color(fg));
@@ -2428,6 +2514,8 @@ impl App {
         } else if self.pending.contains(&dk) {
             ui.spinner();
             ui.label("Sending...");
+        } else if self.rb.confirmed_fixed(a) {
+            ui.label(RichText::new("confirmed fixed").small().color(w95::DARK));
         } else {
             let failed = self.ticket_errors.get(&dk).map(|e| !e.is_empty()).unwrap_or(false);
             let r = w95::button(ui, if failed { "Retry" } else { "Create" }, true).on_hover_text(format!(
@@ -2443,13 +2531,19 @@ impl App {
     fn details_window(&mut self, ctx: &egui::Context, a: Assessment) {
         let mut open = true;
         let trio = self.art(ctx, Art::Trio);
+        let conf = self.rb.confirmation(&a);
+        let can_confirm = contrascan_core::confirm::confirmable(&a);
+        let mut open_confirm = false;
         egui::Window::new(w95::title("Details"))
             .open(&mut open)
             .default_width(620.0)
             .default_height(420.0)
             .vscroll(true)
             .show(ctx, |ui| {
-                let (text, bg) = badge(&a);
+                let (text, bg) = match &conf {
+                    Some(c) if c.applies() => ("CONFIRMED", w95::GREEN),
+                    _ => badge(&a),
+                };
                 ui.horizontal(|ui| {
                     ui.add(egui::Image::new(&trio).fit_to_exact_size(egui::vec2(62.0, 50.0)));
                     ui.vertical(|ui| {
@@ -2462,6 +2556,29 @@ impl App {
                         ui.label(RichText::new(&a.title).strong().size(15.0).color(w95::NAVY));
                     });
                 });
+                if can_confirm || conf.is_some() {
+                    ui.horizontal(|ui| {
+                        let applies = conf.as_ref().map(|c| c.applies()).unwrap_or(false);
+                        let label = if applies {
+                            "Confirmation..."
+                        } else {
+                            "Confirm fixed on the host..."
+                        };
+                        if w95::button(ui, label, true).clicked() {
+                            open_confirm = true;
+                        }
+                        ui.label(
+                            RichText::new(if applies {
+                                "You marked this fixed on the host."
+                            } else {
+                                "Already patched? Check the host, then record it here."
+                            })
+                            .small()
+                            .color(w95::NOTE),
+                        );
+                    });
+                    ui.add_space(2.0);
+                }
                 egui::Grid::new("detail_grid")
                     .num_columns(2)
                     .spacing([10.0, 6.0])
@@ -2499,20 +2616,199 @@ impl App {
                         line("What we saw", a.evidence.clone());
                         line("Not established", a.limitations.clone());
                         line("Do this", a.remediation.clone());
+                        match &conf {
+                            Some(c) if c.applies() => line(
+                                "Operator",
+                                format!(
+                                    "Confirmed fixed on the host by {} on {}: {}",
+                                    c.confirmed_by,
+                                    c.confirmed_at.format("%Y-%m-%d"),
+                                    c.note
+                                ),
+                            ),
+                            Some(c) => line(
+                                "Operator",
+                                format!(
+                                    "A confirmation from {} no longer applies: {}.",
+                                    c.confirmed_at.format("%Y-%m-%d"),
+                                    c.lapsed.as_deref().unwrap_or_default()
+                                ),
+                            ),
+                            None => {}
+                        }
                         line("Check", format!("{} ({})", a.check_id, a.detector_version));
                     });
                 for r in &a.references {
                     ui.hyperlink(r);
                 }
-                if let Some(errs) = self.ticket_errors.get(&ticketing::dedup_key(&a)).filter(|e| !e.is_empty()) {
-                    ui.label(RichText::new("Ticket delivery attempts that failed:").strong().color(w95::RED));
-                    for e in errs {
-                        ui.label(RichText::new(format!("- {e}")).small().color(w95::RED));
+            });
+        if open_confirm {
+            self.confirm_note.clear();
+            self.confirm_dialog = Some(a.key());
+        }
+        if !open {
+            self.show_details = false;
+        }
+    }
+
+    /// Record, show or remove the operator's "checked on the host, fixed" statement for one row.
+    fn confirm_window(&mut self, ctx: &egui::Context) {
+        let Some(key) = self.confirm_dialog.clone() else { return };
+        let Some(a) = self.rb.assessments.iter().find(|a| a.key() == key).cloned() else {
+            self.confirm_dialog = None;
+            return;
+        };
+        let existing = self.rb.confirmation(&a);
+        let applies = existing.as_ref().map(|c| c.applies()).unwrap_or(false);
+        let mut open = true;
+        let mut confirm = false;
+        let mut remove = false;
+        let mut close = false;
+        egui::Window::new(w95::title("Confirmed fixed on the host"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .fixed_size([540.0, 0.0])
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.add(egui::Label::new(RichText::new(&a.title).strong().color(w95::NAVY)).wrap());
+                ui.label(RichText::new(format!("{}   {}", a.target(), a.cves.join(", "))).monospace().small());
+                ui.add_space(6.0);
+                match &existing {
+                    Some(c) if applies => {
+                        ui.label(format!("Confirmed by {} on {}.", c.confirmed_by, c.confirmed_at.format("%Y-%m-%d")));
+                        ui.add(egui::Label::new(format!("How it was checked: {}", c.note)).wrap());
+                        ui.add_space(4.0);
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(
+                                    "This is your statement, not a scan result. It stays in every report next to what the \
+                                     scan saw, and lapses when a new CVE is listed for this check or the service reports a \
+                                     different version.",
+                                )
+                                .small()
+                                .color(w95::NOTE),
+                            )
+                            .wrap(),
+                        );
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if w95::button(ui, "Remove confirmation", true).clicked() {
+                                remove = true;
+                            }
+                            if w95::button(ui, "Close", true).clicked() {
+                                close = true;
+                            }
+                        });
+                    }
+                    other => {
+                        if let Some(c) = other {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!(
+                                        "The confirmation from {} no longer applies: {}.",
+                                        c.confirmed_at.format("%Y-%m-%d"),
+                                        c.lapsed.as_deref().unwrap_or_default()
+                                    ))
+                                    .color(w95::RED),
+                                )
+                                .wrap(),
+                            );
+                            ui.add_space(4.0);
+                        }
+                        ui.add(
+                            egui::Label::new(
+                                "Use this after you checked the host itself. The scan cannot see patch level from the \
+                                 network, so this row keeps matching until what it sees changes.",
+                            )
+                            .wrap(),
+                        );
+                        if a.confidence == Confidence::High {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(
+                                        "The scan is confident about this one. Read What we saw in Details first, and \
+                                         confirm only if the host shows otherwise.",
+                                    )
+                                    .color(w95::ORANGE),
+                                )
+                                .wrap(),
+                            );
+                        }
+                        ui.add_space(6.0);
+                        ui.label(RichText::new("How did you check?").strong());
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.confirm_note)
+                                .desired_width(f32::INFINITY)
+                                .char_limit(contrascan_core::confirm::NOTE_MAX)
+                                .hint_text("Update or build number, ticket, who checked"),
+                        );
+                        ui.add_space(4.0);
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!(
+                                    "Recorded as {} today, and kept in every report next to what the scan saw. It lapses \
+                                     when a new CVE is listed for this check or the service reports a different version.",
+                                    operator()
+                                ))
+                                .small()
+                                .color(w95::NOTE),
+                            )
+                            .wrap(),
+                        );
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            let ready = !self.confirm_note.trim().is_empty();
+                            if w95::button(ui, "Mark confirmed fixed", ready).clicked() {
+                                confirm = true;
+                            }
+                            if w95::button(ui, "Cancel", true).clicked() {
+                                close = true;
+                            }
+                        });
                     }
                 }
             });
-        if !open {
-            self.show_details = false;
+        if confirm {
+            match contrascan_core::confirm::confirm(&a, &self.rb.services, &operator(), &self.confirm_note, chrono::Utc::now()) {
+                Ok(c) => {
+                    self.rb.confirmations.retain(|x| !x.is_about(&a));
+                    self.rb.confirmations.push(c.clone());
+                    // The built-in lab runs on throwaway local ports: nothing about it is kept.
+                    let saved = if self.lab.is_some() || self.screenshot.is_some() {
+                        Ok(())
+                    } else {
+                        self.confirm_store.put(c);
+                        contrascan_core::confirm::save(&self.confirm_store)
+                    };
+                    match saved {
+                        Ok(()) => self.set_status(
+                            format!("{} marked confirmed fixed on the host. It is under Confirmed fixed.", a.target()),
+                            false,
+                        ),
+                        Err(e) => self.set_status(format!("Confirmed for this session only; could not save it: {e}"), true),
+                    }
+                    self.confirm_note.clear();
+                    close = true;
+                }
+                Err(e) => self.set_status(e, true),
+            }
+        }
+        if remove {
+            self.rb.confirmations.retain(|x| !x.is_about(&a));
+            if self.confirm_store.remove(&a.check_id, a.ip, a.port) > 0 {
+                if let Err(e) = contrascan_core::confirm::save(&self.confirm_store) {
+                    self.set_status(format!("Could not save: {e}"), true);
+                }
+            }
+            self.set_status(
+                format!("Confirmation removed for {}. The row shows what the scan says.", a.target()),
+                false,
+            );
+            close = true;
+        }
+        if close || !open {
+            self.confirm_dialog = None;
         }
     }
 
@@ -3068,6 +3364,28 @@ impl App {
                     }
                     self.changes = Some(contrascan_core::diff::diff_reports(&old, &new));
                     self.show_changes = true;
+                }
+            }
+            if plan.view == "confirm" || plan.view == "confirmed" {
+                // Demo: the HOT row whose patch state the scan cannot see, as the operator confirms it.
+                let hot = self
+                    .rb
+                    .assessments
+                    .iter()
+                    .filter(|a| a.intel.as_ref().map(|i| i.tier == Tier::Hot).unwrap_or(false))
+                    .filter(|a| a.outcome == Outcome::PotentiallyAffected)
+                    .max_by_key(|a| a.check_id.contains("NEMESIIS"))
+                    .cloned();
+                if let Some(a) = hot {
+                    let note = "December .NET Framework update installed, checked in update history";
+                    self.selected = Some(a.key());
+                    if plan.view == "confirm" {
+                        self.confirm_note = note.into();
+                        self.confirm_dialog = Some(a.key());
+                    } else if let Ok(c) = contrascan_core::confirm::confirm(&a, &self.rb.services, "operator", note, chrono::Utc::now()) {
+                        self.rb.confirmations.push(c);
+                        self.tab = Tab::Confirmed;
+                    }
                 }
             }
             if plan.view == "findings" || plan.view == "details" {

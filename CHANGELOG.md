@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.1
+
+- **Confirmed fixed on the host.** Patch level cannot be seen from the network,
+  so a server you already patched keeps matching. Open **Details** on the
+  finding, choose **Confirm fixed on the host...** and say how you checked. The
+  row moves to a **Confirmed fixed** tab and your statement (who, when, how)
+  travels with every report, next to what the scan saw. It is never presented
+  as a scan result.
+- A confirmation lapses by itself when a new CVE is listed for the check, when
+  the service reports a different version, or when the scan starts showing the
+  flaw directly. The row goes back to its tier and the report says why.
+- Only findings about a named CVE whose patch state the scan could not see can
+  be confirmed. Verified findings and plain exposures cannot: fix those and
+  scan again.
+- CLI: `confirm add`, `confirm list`, `confirm remove`, and
+  `scan --no-confirmations`. A confirmed finding does not count toward exit
+  code 2 while the confirmation applies.
+- Fixed: on a Windows PC in light mode the selected row was pale blue under
+  white text and hard to read, and some spacing differed from the intended
+  look.
+- Fixed: *Other addresses* could be prefilled with addresses saved on the same
+  PC by an organization edition. Each edition now only offers what it saved
+  itself.
+- The organization edition shows where its network presets come from, with the
+  path of the profile file.
+- Report schema 1.2 (additive): `report.confirmations`.
+
 ## 0.6.0 (first public release)
 
 - **Scan what is yours in two clicks.** ContraScan finds the public address of

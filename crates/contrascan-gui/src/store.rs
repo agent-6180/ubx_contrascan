@@ -43,6 +43,10 @@ pub struct Settings {
     pub ticketing: TicketingConfig,
     pub last_targets: String,
     pub last_exclusions: String,
+    /// Which edition saved `last_targets` and `last_exclusions`: "public", or "org:<name>".
+    /// Empty in files written before 0.6.1. Addresses saved by one edition are never
+    /// offered by another.
+    pub last_scope_edition: String,
     pub last_profile: String,
     pub last_ports: String,
     pub speed: SpeedProfile,
@@ -70,6 +74,7 @@ impl Default for Settings {
             ticketing: TicketingConfig::default(),
             last_targets: String::new(),
             last_exclusions: String::new(),
+            last_scope_edition: String::new(),
             last_profile: "rapid-edge".into(),
             last_ports: String::new(),
             speed: SpeedProfile::Fast,
@@ -97,6 +102,28 @@ fn write_json<T: Serialize>(name: &str, v: &T) -> Result<(), String> {
     let tmp = dir.join(format!("{name}.tmp"));
     std::fs::write(&tmp, serde_json::to_string_pretty(v).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, dir.join(name)).map_err(|e| e.to_string())
+}
+
+/// "public", or "org:<name>" when an organization profile is installed.
+pub fn edition_tag(org_name: Option<&str>) -> String {
+    match org_name {
+        Some(n) => format!("org:{n}"),
+        None => "public".into(),
+    }
+}
+
+/// The last scan's addresses and exclusions, when this edition may offer them again.
+/// The public edition only reuses what the public edition saved: a settings file left by an
+/// organization edition (or by a version that did not record the edition) holds that
+/// organization's ranges. An organization edition also accepts an unmarked file, which is
+/// what every internal version before 0.6.1 wrote.
+pub fn reusable_scope(s: &Settings, org_name: Option<&str>) -> (String, String) {
+    let same = s.last_scope_edition == edition_tag(org_name);
+    if same || (org_name.is_some() && s.last_scope_edition.is_empty()) {
+        (s.last_targets.clone(), s.last_exclusions.clone())
+    } else {
+        (String::new(), String::new())
+    }
 }
 
 pub fn load_settings() -> Settings {
@@ -170,5 +197,46 @@ pub fn set_secret(name: &str, value: &str) -> Result<(), String> {
             "credential storage is Windows-only; set the {} environment variable",
             env_name(name)
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn saved(edition: &str) -> Settings {
+        Settings {
+            last_targets: "203.0.113.0/24".into(),
+            last_exclusions: "203.0.113.7".into(),
+            last_scope_edition: edition.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_public_edition_never_offers_addresses_saved_by_an_organization_edition() {
+        let none = (String::new(), String::new());
+        let kept = ("203.0.113.0/24".to_string(), "203.0.113.7".to_string());
+        assert_eq!(reusable_scope(&saved("org:Example MSP"), None), none);
+        assert_eq!(reusable_scope(&saved(""), None), none, "an unmarked file may be an internal one");
+        assert_eq!(reusable_scope(&saved("public"), None), kept);
+    }
+
+    #[test]
+    fn an_organization_edition_keeps_its_own_and_unmarked_addresses_only() {
+        let none = (String::new(), String::new());
+        let kept = ("203.0.113.0/24".to_string(), "203.0.113.7".to_string());
+        assert_eq!(reusable_scope(&saved("org:Example MSP"), Some("Example MSP")), kept);
+        assert_eq!(reusable_scope(&saved(""), Some("Example MSP")), kept);
+        assert_eq!(reusable_scope(&saved("public"), Some("Example MSP")), none);
+        assert_eq!(reusable_scope(&saved("org:Other"), Some("Example MSP")), none);
+    }
+
+    #[test]
+    fn a_settings_file_from_before_the_edition_marker_still_loads() {
+        let s: Settings = serde_json::from_str(r#"{"last_targets":"198.51.100.0/24","keep_history":false}"#).unwrap();
+        assert_eq!(s.last_targets, "198.51.100.0/24");
+        assert!(s.last_scope_edition.is_empty());
+        assert!(!s.keep_history);
     }
 }

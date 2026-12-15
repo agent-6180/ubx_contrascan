@@ -19,6 +19,9 @@ pub struct ReportBuilder {
     pub state: Option<JobState>,
     /// Call to action to embed in reports; None = the bundled pack's.
     pub cta: Option<crate::intel::Cta>,
+    /// Operator confirmations to consider (this PC's store, or those carried by an
+    /// opened report). Kept across job starts; each report states which apply.
+    pub confirmations: Vec<Confirmation>,
 }
 
 impl ReportBuilder {
@@ -33,7 +36,27 @@ impl ReportBuilder {
             assessments: r.assessments,
             log: r.log,
             cta: r.cta,
+            confirmations: r
+                .confirmations
+                .into_iter()
+                .map(|mut c| {
+                    c.lapsed = None;
+                    c
+                })
+                .collect(),
         }
+    }
+
+    /// The operator confirmation about this row, marked with why it lapsed when it has.
+    pub fn confirmation(&self, a: &Assessment) -> Option<Confirmation> {
+        let mut c = self.confirmations.iter().find(|c| c.is_about(a))?.clone();
+        c.lapsed = crate::confirm::lapse_reason(&c, a, &self.services);
+        Some(c)
+    }
+
+    /// True when the operator confirmed this row fixed on the host and that still applies.
+    pub fn confirmed_fixed(&self, a: &Assessment) -> bool {
+        !self.confirmations.is_empty() && self.confirmation(a).map(|c| c.applies()).unwrap_or(false)
     }
 
     pub fn apply(&mut self, env: &EventEnvelope) {
@@ -41,6 +64,7 @@ impl ReportBuilder {
             Event::JobStarted { job } => {
                 *self = ReportBuilder {
                     job: Some(job.clone()),
+                    confirmations: std::mem::take(&mut self.confirmations),
                     ..Default::default()
                 };
             }
@@ -63,6 +87,7 @@ impl ReportBuilder {
         services.sort_by_key(|a| (a.ip, a.port));
         let mut assessments = self.assessments.clone();
         assessments.sort_by_key(|a| (a.outcome, a.severity, a.ip, a.port));
+        let confirmations = crate::confirm::evaluate(&self.confirmations, &assessments, &services);
         Some(JobReport {
             schema_version: SCHEMA_VERSION.into(),
             job,
@@ -71,6 +96,7 @@ impl ReportBuilder {
             assessments,
             log: self.log.clone(),
             cta: Some(self.cta.clone().unwrap_or_else(|| crate::intel::bundled().cta.clone())),
+            confirmations,
         })
     }
 }
@@ -117,9 +143,10 @@ pub fn services_csv(r: &JobReport) -> String {
 
 pub fn assessments_csv(r: &JobReport) -> String {
     let mut out = String::from(
-        "tier,kev_date_added,outcome,severity,confidence,check_id,ip,port,title,cves,evidence,limitations,remediation,detector_version\n",
+        "tier,kev_date_added,outcome,severity,confidence,check_id,ip,port,title,cves,evidence,limitations,remediation,detector_version,operator_confirmed_fixed,operator_confirmation_lapsed\n",
     );
     for a in &r.assessments {
+        let c = r.confirmation(a);
         let row = [
             a.intel.as_ref().map(|i| i.tier.label().to_string()).unwrap_or_default(),
             a.intel.as_ref().and_then(|i| i.kev_date_added.clone()).unwrap_or_default(),
@@ -135,6 +162,9 @@ pub fn assessments_csv(r: &JobReport) -> String {
             a.limitations.clone(),
             a.remediation.clone(),
             a.detector_version.clone(),
+            c.filter(|c| c.applies()).map(|c| c.statement()).unwrap_or_default(),
+            c.and_then(|c| c.lapsed.as_ref().map(|why| format!("{}; no longer applies: {why}", c.statement())))
+                .unwrap_or_default(),
         ];
         out.push_str(&row.iter().map(|f| csv_field(f)).collect::<Vec<_>>().join(","));
         out.push('\n');
@@ -192,6 +222,7 @@ pub fn summary_text(r: &JobReport) -> String {
         .iter()
         .filter(|a| a.intel.as_ref().map(|i| i.tier == Tier::Hot).unwrap_or(false))
         .filter(|a| matches!(a.outcome, Outcome::VerifiedFinding | Outcome::PotentiallyAffected))
+        .filter(|a| !r.confirmed_fixed(a))
         .collect();
     if let Some(p) = &j.intel_pack {
         t.push_str(&format!("Threat intel:   definitions {p}\r\n"));
@@ -217,6 +248,38 @@ pub fn summary_text(r: &JobReport) -> String {
         }
     }
 
+    let (applying, lapsed): (Vec<&Confirmation>, Vec<&Confirmation>) = r.confirmations.iter().partition(|c| c.applies());
+    if !applying.is_empty() {
+        t.push_str(&format!(
+            "\r\n--- Confirmed fixed on the host ({}) ---\r\n\
+             Operator statements, not scan results. The scan still sees what is listed below for each.\r\n",
+            applying.len()
+        ));
+        for c in &applying {
+            t.push_str(&format!("  {}:{}  {}\r\n", c.ip, c.port, c.title));
+            t.push_str(&format!(
+                "    {} on {}: {}\r\n",
+                c.confirmed_by,
+                c.confirmed_at.format("%Y-%m-%d"),
+                c.note
+            ));
+        }
+    }
+    if !lapsed.is_empty() {
+        t.push_str(&format!("\r\n--- Confirmations that no longer apply ({}) ---\r\n", lapsed.len()));
+        for c in &lapsed {
+            t.push_str(&format!(
+                "  {}:{}  {}\r\n    {} on {}; no longer applies: {}\r\n",
+                c.ip,
+                c.port,
+                c.title,
+                c.confirmed_by,
+                c.confirmed_at.format("%Y-%m-%d"),
+                c.lapsed.as_deref().unwrap_or_default()
+            ));
+        }
+    }
+
     let mut groups: BTreeMap<Outcome, Vec<&Assessment>> = BTreeMap::new();
     for a in &r.assessments {
         groups.entry(a.outcome).or_default().push(a);
@@ -233,6 +296,12 @@ pub fn summary_text(r: &JobReport) -> String {
             t.push_str(&format!("    Evidence: {}\r\n", a.evidence));
             t.push_str(&format!("    Limits: {}\r\n", a.limitations));
             t.push_str(&format!("    Remediation: {}\r\n", a.remediation));
+            if let Some(c) = r.confirmation(a) {
+                match &c.lapsed {
+                    None => t.push_str(&format!("    Operator: {}\r\n", c.statement())),
+                    Some(why) => t.push_str(&format!("    Operator: {}; no longer applies: {why}\r\n", c.statement())),
+                }
+            }
         }
     }
     t.push_str(&format!("\r\n--- Open services ({}) ---\r\n", r.services.len()));

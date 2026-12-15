@@ -12,6 +12,8 @@ The source is published so you can see exactly what it does.
 
 Download `UBX-ContraScan-<version>-win-x64.zip` from [Releases](../../releases) and unzip it. There is no installer.
 
+The programs are not code signed yet, so Windows marks the download as coming from the internet and may refuse to start it. Before you unzip, right click the zip, choose **Properties**, tick **Unblock** and press OK (or run `Unblock-File` on it in PowerShell). Check the download against the SHA-256 on the release page first.
+
 > **Get it only here or from [ubxcloud.com](https://ubxcloud.com/resources/tools/contrascan/).** Look-alike download sites for popular network scanners, pushed up search results with ads, have been used to plant backdoors on IT staff's PCs. Compare the programs with `SHA256SUMS.txt` in the zip.
 
 **Desktop app:** run `ContraScan.exe`.
@@ -38,6 +40,7 @@ Want to try it without scanning anything real? **Scan > Self-test** runs against
 |---|---|
 | **Threat tiers** | Every result is ranked by what attackers are doing: **HOT** (in use this week), **EXPLOITED** (on the CISA Known Exploited Vulnerabilities list), **PREV. EXPLOITED**, and **RISKY**. |
 | **Fix plan** | `fix-plan.md` in every export: one entry per action with the hosts it applies to, most urgent first. Ready to paste into a ticket. |
+| **Confirmed fixed** | Already patched a server that still shows as HOT? Open **Details**, choose **Confirm fixed on the host...** and say how you checked. The row moves to its own tab and your statement travels with every report. It lapses by itself when a new CVE is listed for the check or the service reports a different version. |
 | **What changed** | Scan the same addresses again and ContraScan lists new services, new findings and what stopped answering. |
 | **Local network scan** | **My local network** scans the private subnet your PC is on with a port list made for the inside: file sharing, remote desktop, printers, hypervisors, storage, databases and device admin pages. A replacement for the IP scanner you would otherwise go looking for. |
 | **Inside or outside view** | A scan of your own address from behind it is not what the internet sees. ContraScan tells you which view you have, and lets you save a network to scan from elsewhere. |
@@ -49,7 +52,7 @@ Exports go to `Documents\ContraScan\` as a ZIP: `report.json`, two CSVs, `summar
 
 ## Read this before you rely on a result
 
-- **Patch level cannot be seen from the network.** "Potentially affected" means the conditions for an attack are exposed. Confirm on the host.
+- **Patch level cannot be seen from the network.** "Potentially affected" means the conditions for an attack are exposed. Confirm on the host. A patched server keeps matching until what the scan sees changes: once you have checked it, mark the finding **Confirmed fixed** (Details). That is your statement, shown as such, and the report keeps what the scan saw next to it.
 - **A scan from behind your own address is an inside view.** Routers answer their own public address differently from inside: admin or DNS ports can look open when the internet cannot reach them, and port forwards can look closed when it can. For the real picture, save the network (Advanced) and scan it from another connection, such as a phone hotspot.
 - **A local network scan is a different question.** It shows what devices on your network expose to each other, not what the internet can reach. A PC whose own firewall drops every connection looks empty. The address your PC happens to be on is not automatically yours to scan: a hotel, a customer site or an employer's network needs permission like any other.
 - **No reply is not closed.** A firewall that drops packets and a closed port look the same. The coverage section of every report says how much was not assessed.
@@ -91,12 +94,14 @@ contrascan-cli lan                          # the local network this PC is on (s
 contrascan-cli scan --my-range --i-am-authorized --baseline last\report.json --out reports
 contrascan-cli diff old\report.json new\report.json
 contrascan-cli fix-plan reports\<job>\report.json
+contrascan-cli confirm add reports\<job>\report.json --target 198.51.100.10:443 --note "update installed, build checked"
+contrascan-cli confirm list                 # what you marked fixed on the host
 contrascan-cli scan -t 10.0.0.0/24 --json   # NDJSON events for your own tooling
 contrascan-cli intel status                 # pack versions, feed, trusted keys
 contrascan-cli intel update                 # fetch new definitions and mitigations now
 ```
 
-Exit codes: 0 clean, 2 high or critical findings, 3 not authorized, 4 stopped, 1 error.
+Exit codes: 0 clean, 2 high or critical findings, 3 not authorized, 4 stopped, 1 error. A finding you confirmed fixed on the host does not count toward 2 while that confirmation applies (`scan --no-confirmations` ignores them).
 
 ## Build from source
 

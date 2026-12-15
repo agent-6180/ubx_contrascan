@@ -3,6 +3,9 @@
 //! Exit codes: 0 completed, no high/critical verified or potential findings;
 //! 2 completed with high/critical findings; 3 scope/authorization error;
 //! 4 stopped (Ctrl+C); 1 any other error.
+//! A finding the operator confirmed fixed on the host (`confirm add`) does not
+//! count toward exit code 2 while that confirmation applies; `scan
+//! --no-confirmations` reports every row as the scan sees it.
 //!
 //! The quickest start is `contrascan-cli scan --my-ip --i-am-authorized`.
 
@@ -78,6 +81,47 @@ enum Cmd {
     /// Threat-intel corpus: status, show, update, and publisher tools (build, keygen, sign, verify).
     #[command(subcommand)]
     Intel(IntelCmd),
+    /// Findings you checked on the host and found fixed. Patch level cannot be seen from the
+    /// network, so a patched server keeps matching: a confirmation records what you verified.
+    #[command(subcommand)]
+    Confirm(ConfirmCmd),
+}
+
+#[derive(Subcommand)]
+enum ConfirmCmd {
+    /// List the confirmations stored on this PC.
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Confirm a finding from a report as fixed on the host. It stays in every report as your
+    /// statement, and lapses when a new CVE is listed for the check or the service reports a
+    /// different version.
+    Add {
+        /// A report.json written by `scan --out`.
+        report: PathBuf,
+        /// The endpoint, as ip:port.
+        #[arg(long)]
+        target: String,
+        /// The check id. Needed when more than one finding on that endpoint can be confirmed.
+        #[arg(long)]
+        check: Option<String>,
+        /// How it was checked on the host, for example the update or build number.
+        #[arg(long)]
+        note: String,
+        /// Who confirms. Default: the signed-in user.
+        #[arg(long)]
+        by: Option<String>,
+    },
+    /// Remove a confirmation. The row goes back to what the scan says.
+    Remove {
+        /// The endpoint, as ip:port.
+        #[arg(long)]
+        target: String,
+        /// The check id. Without it, every confirmation on that endpoint is removed.
+        #[arg(long)]
+        check: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -244,6 +288,9 @@ struct ScanArgs {
     /// Free-text label stored with the job (customer, ticket...).
     #[arg(long)]
     label: Option<String>,
+    /// Ignore the confirmations stored on this PC: report every row as the scan sees it.
+    #[arg(long)]
+    no_confirmations: bool,
     #[command(flatten)]
     output: OutputArgs,
 }
@@ -356,7 +403,8 @@ fn run(cli: Cli) -> Result<i32> {
                     caveats: Vec::new(),
                 };
                 let h = start_job(spec, &Authorization::new(true))?;
-                drive(h, &out, None).await
+                // The lab is a self-test: the operator's confirmations never apply to it.
+                drive(h, &out, None, Vec::new()).await
             })
         }
         Cmd::Scan(a) => scan(a),
@@ -398,6 +446,117 @@ fn run(cli: Cli) -> Result<i32> {
             Ok(0)
         }
         Cmd::Intel(c) => intel_cmd(c),
+        Cmd::Confirm(c) => confirm_cmd(c),
+    }
+}
+
+fn parse_endpoint(s: &str) -> Result<(std::net::IpAddr, u16)> {
+    let a: std::net::SocketAddr = s
+        .trim()
+        .parse()
+        .map_err(|_| anyhow!("not an endpoint: {s} (expected ip:port, for example 203.0.113.10:443)"))?;
+    Ok((a.ip(), a.port()))
+}
+
+fn confirm_cmd(c: ConfirmCmd) -> Result<i32> {
+    use contrascan_core::confirm;
+    let (mut store, warn) = confirm::load();
+    if let Some(w) = warn {
+        eprintln!("warning: {w}");
+    }
+    match c {
+        ConfirmCmd::List { json } => {
+            if json {
+                println!("{}", serde_json::to_string_pretty(&store.items)?);
+                return Ok(0);
+            }
+            if store.items.is_empty() {
+                println!("No confirmations on this PC ({}).", confirm::store_path().display());
+                return Ok(0);
+            }
+            for c in &store.items {
+                println!("{}:{}  {}  {}", c.ip, c.port, c.check_id, c.title);
+                println!("    {} on {}: {}", c.confirmed_by, c.confirmed_at.format("%Y-%m-%d"), c.note);
+                println!(
+                    "    covers {}; service then: {}",
+                    c.cves.join(", "),
+                    if c.observed.is_empty() { "not identified" } else { &c.observed }
+                );
+            }
+            println!("\n{} stored in {}", store.items.len(), confirm::store_path().display());
+            Ok(0)
+        }
+        ConfirmCmd::Add {
+            report,
+            target,
+            check,
+            note,
+            by,
+        } => {
+            let r = read_report(&report)?;
+            let (ip, port) = parse_endpoint(&target)?;
+            let on_endpoint: Vec<&Assessment> = r.assessments.iter().filter(|a| a.ip == ip && a.port == port).collect();
+            if on_endpoint.is_empty() {
+                return Err(anyhow!("{} has no result for {ip}:{port}", report.display()));
+            }
+            let a = match &check {
+                Some(id) => *on_endpoint
+                    .iter()
+                    .find(|a| a.check_id.eq_ignore_ascii_case(id) && confirm::confirmable(a))
+                    .or_else(|| on_endpoint.iter().find(|a| a.check_id.eq_ignore_ascii_case(id)))
+                    .ok_or_else(|| anyhow!("no check {id} on {ip}:{port} in {}", report.display()))?,
+                None => {
+                    let can: Vec<&&Assessment> = on_endpoint.iter().filter(|a| confirm::confirmable(a)).collect();
+                    match can.len() {
+                        0 => {
+                            return Err(anyhow!(
+                                "nothing on {ip}:{port} can be confirmed fixed: a confirmation is for a named flaw whose patch \
+                             state the scan could not see. Fix verified findings and exposures, then scan again"
+                            ))
+                        }
+                        1 => *can[0],
+                        _ => {
+                            eprintln!("More than one finding on {ip}:{port} can be confirmed. Name one with --check:");
+                            for a in can {
+                                eprintln!("  {}  {}", a.check_id, a.title);
+                            }
+                            return Ok(1);
+                        }
+                    }
+                }
+            };
+            let who = by.unwrap_or_else(confirm::operator);
+            let c = confirm::confirm(a, &r.services, &who, &note, chrono::Utc::now()).map_err(|e| anyhow!(e))?;
+            println!("Confirmed fixed on the host: {}:{}  {}", c.ip, c.port, c.title);
+            println!("    {} on {}: {}", c.confirmed_by, c.confirmed_at.format("%Y-%m-%d"), c.note);
+            println!(
+                "    It stays in every report as your statement. It lapses when a new CVE is listed for this check \
+                 or the service reports a different version."
+            );
+            store.put(c);
+            confirm::save(&store).map_err(|e| anyhow!(e))?;
+            Ok(0)
+        }
+        ConfirmCmd::Remove { target, check } => {
+            let (ip, port) = parse_endpoint(&target)?;
+            let ids: Vec<String> = store
+                .items
+                .iter()
+                .filter(|c| c.ip == ip && c.port == port)
+                .filter(|c| check.as_ref().map(|id| c.check_id.eq_ignore_ascii_case(id)).unwrap_or(true))
+                .map(|c| c.check_id.clone())
+                .collect();
+            if ids.is_empty() {
+                println!("No confirmation matches {ip}:{port}.");
+                return Ok(1);
+            }
+            for id in &ids {
+                store.remove(id, ip, port);
+                println!("Removed: {ip}:{port}  {id}");
+            }
+            confirm::save(&store).map_err(|e| anyhow!(e))?;
+            Ok(0)
+        }
     }
 }
 
@@ -622,14 +781,23 @@ fn scan(a: ScanArgs) -> Result<i32> {
         intel: Some(active_intel(a.output.json)),
         caveats,
     };
+    let confirmations = if a.no_confirmations {
+        Vec::new()
+    } else {
+        let (store, warn) = contrascan_core::confirm::load();
+        if let Some(w) = warn {
+            eprintln!("warning: {w}");
+        }
+        store.items
+    };
     let rt = runtime()?;
     rt.block_on(async {
         let h = start_job(spec, &auth)?;
-        drive(h, &a.output, baseline.as_ref()).await
+        drive(h, &a.output, baseline.as_ref(), confirmations).await
     })
 }
 
-async fn drive(mut h: JobHandle, out: &OutputArgs, baseline: Option<&JobReport>) -> Result<i32> {
+async fn drive(mut h: JobHandle, out: &OutputArgs, baseline: Option<&JobReport>, confirmations: Vec<Confirmation>) -> Result<i32> {
     let control = h.control.clone();
     tokio::spawn(async move {
         if tokio::signal::ctrl_c().await.is_ok() {
@@ -638,7 +806,10 @@ async fn drive(mut h: JobHandle, out: &OutputArgs, baseline: Option<&JobReport>)
         }
     });
 
-    let mut rb = ReportBuilder::default();
+    let mut rb = ReportBuilder {
+        confirmations,
+        ..Default::default()
+    };
     let mut jsonl = String::new();
     let stdout = std::io::stdout();
     let live = std::io::stderr().is_terminal();
@@ -726,10 +897,8 @@ async fn drive(mut h: JobHandle, out: &OutputArgs, baseline: Option<&JobReport>)
         eprintln!("wrote {} files to {} (fix-plan.md is the short version)", files.len(), d.display());
     }
 
-    let serious = report.assessments.iter().any(|a| {
-        matches!(a.outcome, Outcome::VerifiedFinding | Outcome::PotentiallyAffected)
-            && matches!(a.severity, Severity::Critical | Severity::High)
-    });
+    // A row the operator confirmed fixed on the host is not left to do while that applies.
+    let serious = report.serious_open_findings() > 0;
     Ok(match summary.state {
         JobState::Stopped => 4,
         JobState::Failed => 1,

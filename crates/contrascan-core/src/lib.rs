@@ -11,12 +11,14 @@
 //! - [`org`]: optional organization profile (network presets, ticketing defaults)
 //! - [`diff`]: what changed since the last scan of the same addresses
 //! - [`fixplan`]: findings grouped into actions
+//! - [`confirm`]: operator confirmations ("checked on the host, fixed") that travel with reports
 //! - [`mitigations`]: the signed mitigation pack (how to fix what definitions find)
 //! - [`export`]: report building and JSON/CSV/TXT/ZIP export
 //! - [`ticketing`]: Freshservice tickets for findings, SMTP relay / Brevo email fallback
 //! - [`contracts`]: versioned event and report schema (NDJSON for dashboards)
 
 pub mod asn;
+pub mod confirm;
 pub mod contracts;
 pub mod detectors;
 pub mod diff;
