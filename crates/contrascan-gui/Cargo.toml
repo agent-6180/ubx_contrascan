@@ -23,3 +23,7 @@ serde_json = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+# eframe builds wgpu without a Direct3D backend. Without this line the app has only Vulkan and
+# OpenGL on Windows, and neither exists in a VM, an RDP session or on a server without a GPU
+# driver. Direct3D 12 falls back to the WARP software adapter there.
+wgpu = { version = "22", default-features = false, features = ["dx12"] }

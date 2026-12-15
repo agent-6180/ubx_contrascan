@@ -51,8 +51,9 @@ jobs:
         shell: pwsh
         run: |
           $env:CONTRASCAN_CONFIG_DIR = "$env:RUNNER_TEMP\cs-config"
-          $p = Start-Process -FilePath .\target\release\ContraScan.exe -ArgumentList '--screenshot','gui-findings.png','--view','findings' -PassThru
+          $p = Start-Process -FilePath .\target\release\ContraScan.exe -ArgumentList '--screenshot','gui-findings.png','--view','findings' -PassThru -RedirectStandardError gui-stderr.txt
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the desktop app did not finish in 120 s" }
+          if (Test-Path gui-stderr.txt) { Get-Content gui-stderr.txt }
           if (-not (Test-Path gui-findings.png)) { throw "no screenshot was written (exit code $($p.ExitCode))" }
           "screenshot written: $((Get-Item gui-findings.png).Length) bytes"
           # A small copy in the log, so the picture can be checked even when artifacts cannot be stored.
