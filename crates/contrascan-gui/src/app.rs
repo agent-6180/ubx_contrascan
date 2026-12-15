@@ -2038,11 +2038,18 @@ impl App {
     fn progress_box(&mut self, ui: &mut egui::Ui) {
         w95::group(ui, "Progress", |ui| {
             let p = self.rb.progress.clone();
+            // Nothing has run yet: an empty bar with no number. A full "100%" bar before the first
+            // scan would be a counter that measured nothing.
+            let (fraction, text, fill) = match self.rb.state {
+                // The bar's own background colour, so not even the rounded end cap shows.
+                None => (0.0, String::new(), ui.visuals().extreme_bg_color),
+                Some(_) => (p.percent() / 100.0, format!("{:.0}%", p.percent()), w95::NAVY),
+            };
             ui.add(
-                egui::ProgressBar::new(p.percent() / 100.0)
+                egui::ProgressBar::new(fraction)
                     .desired_width(ui.available_width())
-                    .fill(w95::NAVY)
-                    .text(RichText::new(format!("{:.0}%", p.percent())).color(Color32::WHITE)),
+                    .fill(fill)
+                    .text(RichText::new(text).color(Color32::WHITE)),
             );
             match self.rb.state {
                 None => {
