@@ -55,6 +55,23 @@ jobs:
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the desktop app did not finish in 120 s" }
           if (-not (Test-Path gui-findings.png)) { throw "no screenshot was written (exit code $($p.ExitCode))" }
           "screenshot written: $((Get-Item gui-findings.png).Length) bytes"
+          # A small copy in the log, so the picture can be checked even when artifacts cannot be stored.
+          Add-Type -AssemblyName System.Drawing
+          $src = [System.Drawing.Image]::FromFile((Resolve-Path gui-findings.png).Path)
+          $w = 680; $h = [int]($src.Height * $w / $src.Width)
+          $bmp = [System.Drawing.Bitmap]::new($w, $h)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $g.DrawImage($src, 0, 0, $w, $h); $g.Dispose(); $src.Dispose()
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+          $ep = [System.Drawing.Imaging.EncoderParameters]::new(1)
+          $ep.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawing.Imaging.Encoder]::Quality, [long]60)
+          $bmp.Save("$PWD\gui-small.jpg", $codec, $ep); $bmp.Dispose()
+          "::group::Picture of the window (base64 JPEG)"
+          "GUI-SMOKE-BEGIN"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\gui-small.jpg"), [Base64FormattingOptions]::InsertLineBreaks)
+          "GUI-SMOKE-END"
+          "::endgroup::"
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true
@@ -73,6 +90,8 @@ jobs:
           Get-FileHash "$dir\*.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$dir\SHA256SUMS.txt"
           Compress-Archive -Path "$dir\*" -DestinationPath "dist\UBX-ContraScan-$v-win-x64.zip" -Force
       - uses: actions/upload-artifact@v4
+        # Artifact storage can be full; the release attachment below does not depend on it.
+        continue-on-error: true
         with:
           name: UBX-ContraScan-win-x64
           path: dist/*.zip
