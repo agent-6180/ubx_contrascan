@@ -732,11 +732,17 @@ mod feed {
     fn mitigation_pack_is_validated_and_rendered_in_action_order() {
         let b = mitigations::bundled();
         assert!(b.mitigations.len() >= 10);
-        // Every bundled entry belongs to a rule the bundled definitions carry.
+        // Every bundled entry belongs to a rule or a product family the bundled definitions carry.
         let defs = intel::bundled();
         for m in &b.mitigations {
-            let rule = m.check_id.trim_start_matches("UBX-INTEL-").to_ascii_lowercase();
-            assert!(defs.rules.iter().any(|r| r.id == rule), "{} has no rule", m.check_id);
+            let known = match m.check_id.strip_prefix("UBX-KEV-") {
+                Some(fam) => defs.families.iter().any(|f| f.id.eq_ignore_ascii_case(fam)),
+                None => {
+                    let rule = m.check_id.trim_start_matches("UBX-INTEL-").to_ascii_lowercase();
+                    defs.rules.iter().any(|r| r.id == rule)
+                }
+            };
+            assert!(known, "{} has no rule or family", m.check_id);
         }
         let m = b.get("UBX-INTEL-IIS2BLEED").unwrap();
         let text = m.render();

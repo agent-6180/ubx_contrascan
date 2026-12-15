@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.2
+
+- **Edge routers.** ContraScan now recognises Cisco IOS XE and IOS, MikroTik
+  RouterOS, Arista EOS, Juniper Junos, Cisco Catalyst SD-WAN Manager, Ubiquiti
+  and DrayTek, and carries fix steps for each. It flags MikroTrick
+  (CVE-2026-67279) whenever RouterOS SSH answers, judges a RouterOS release when
+  the router states one, and reports an exposed IOS XE Web UI, Smart Install
+  port, Arista eAPI, Winbox or bandwidth test server, BGP that answers hosts
+  that are not peers, and NETCONF. Most of this is data in the signed packs,
+  so 0.6.0 and 0.6.1 get it from the feed. See "Edge routers" in
+  [docs/INTEL.md](docs/INTEL.md) for the limits.
+- The default outside scan covers 64 ports instead of 56: BGP, NETCONF, the
+  MikroTik bandwidth test, Cisco Smart Install, TR-069, Winbox and the RouterOS
+  API were added.
+- The built in lab has five router fixtures, so the demo shows what a router
+  finding looks like.
+
 ## 0.6.1
 
 - **Confirmed fixed on the host.** Patch level cannot be seen from the network,

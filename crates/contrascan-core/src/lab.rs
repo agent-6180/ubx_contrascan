@@ -347,6 +347,94 @@ pub async fn start() -> Result<Lab, String> {
         }),
     );
 
+    // --- Edge routers. Synthetic greetings and pages, not real devices. ---
+
+    // RouterOS names its SSH server in the banner and does not show the release.
+    let (l, p) = bind().await.map_err(io)?;
+    add(
+        "ssh-mikrotik",
+        "ssh banner ROSSSH -> intel MikroTrick potentially_affected, release unknown (fixture, not a real router)",
+        l,
+        p,
+        h(|mut s| async move {
+            let _ = s.write_all(b"SSH-2.0-ROSSSH\r\n").await;
+            let _ = read_request(&mut s).await;
+        }),
+    );
+
+    // RouterOS WebFig landing page: no Server header, a fixed title, and the release in the page.
+    let (l, p) = bind().await.map_err(io)?;
+    add(
+        "http-mikrotik-webfig",
+        "WebFig page stating RouterOS v7.23.3 -> intel release outdated potentially_affected + WebFig exposed (fixture)",
+        l,
+        p,
+        h(|mut s| async move {
+            let req = String::from_utf8_lossy(&read_request(&mut s).await).to_string();
+            let resp: &[u8] = if req.starts_with("GET / ") {
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n<html><head><title>RouterOS router configuration page</title></head><body><h1>RouterOS v7.23.3</h1><p>You have connected to a router. Administrative access only.</p></body></html>"
+            } else if req.starts_with("HEAD / ") {
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            } else {
+                b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            };
+            let _ = s.write_all(resp).await;
+        }),
+    );
+
+    // Cisco IOS XE Web UI: the root page is a one line script that redirects to /webui.
+    let (l, p) = bind().await.map_err(io)?;
+    add(
+        "http-cisco-iosxe-webui",
+        "IOS XE Web UI redirect page -> intel IOS XE Web UI reachable potentially_affected, release unknown (fixture)",
+        l,
+        p,
+        h(|mut s| async move {
+            let req = String::from_utf8_lossy(&read_request(&mut s).await).to_string();
+            let resp: &[u8] = if req.starts_with("GET / ") {
+                b"HTTP/1.1 200 OK\r\nServer: openresty\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n<script>window.onload=function(){ url ='/webui';window.location.href=url;}</script>"
+            } else if req.starts_with("HEAD / ") {
+                b"HTTP/1.1 200 OK\r\nServer: openresty\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            } else {
+                b"HTTP/1.1 404 Not Found\r\nServer: openresty\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            };
+            let _ = s.write_all(resp).await;
+        }),
+    );
+
+    // Arista EOS eAPI: nginx in front, and a 401 with the eAPI realm on /command-api.
+    let (l, p) = bind().await.map_err(io)?;
+    add(
+        "http-arista-eapi",
+        "eAPI realm on /command-api -> intel Arista eAPI reachable verified_finding (fixture)",
+        l,
+        p,
+        h(|mut s| async move {
+            let req = String::from_utf8_lossy(&read_request(&mut s).await).to_string();
+            let resp: &[u8] = if req.starts_with("GET /command-api") {
+                b"HTTP/1.1 401 Unauthorized\r\nServer: nginx\r\nContent-Type: text/plain\r\nWWW-Authenticate: Basic realm=\"COMMAND_API_AUTH\"\r\nConnection: close\r\n\r\nUnable to authenticate user: Bad username/password combination"
+            } else {
+                b"HTTP/1.1 404 Not Found\r\nServer: nginx\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            };
+            let _ = s.write_all(resp).await;
+        }),
+    );
+
+    // A BGP speaker that answers a stranger: NOTIFICATION, Cease, Connection Rejected, then close.
+    let (l, p) = bind().await.map_err(io)?;
+    add(
+        "bgp-speaker",
+        "BGP NOTIFICATION to a non peer -> intel BGP answers strangers verified_finding (fixture)",
+        l,
+        p,
+        h(|mut s| async move {
+            let mut msg = vec![0xFFu8; 16];
+            msg.extend_from_slice(&[0, 21, 3, 6, 5]);
+            let _ = s.write_all(&msg).await;
+            let _ = read_request(&mut s).await;
+        }),
+    );
+
     // A port that refuses connections.
     let (l, closed_port) = bind().await.map_err(io)?;
     drop(l);

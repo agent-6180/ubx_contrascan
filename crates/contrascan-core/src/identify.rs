@@ -143,6 +143,41 @@ pub struct BannerClass {
     pub facts: Vec<(String, String)>,
 }
 
+/// A BGP message header (RFC 4271): sixteen 0xFF bytes, a length from 19 to 4096, a type
+/// from 1 to 5. A speaker that sends one to a stranger answers hosts that are not its peers.
+pub fn bgp_message(b: &[u8]) -> Option<&'static str> {
+    if b.len() < 19 || !b[..16].iter().all(|&x| x == 0xFF) {
+        return None;
+    }
+    if !(19..=4096).contains(&u16::from_be_bytes([b[16], b[17]])) {
+        return None;
+    }
+    Some(match b[18] {
+        1 => "OPEN",
+        2 => "UPDATE",
+        3 => "NOTIFICATION",
+        4 => "KEEPALIVE",
+        5 => "ROUTE-REFRESH",
+        _ => return None,
+    })
+}
+
+/// The RouterOS release a banner states after `marker`, e.g. "6.49.10" or "7.25beta2".
+/// Only what the device itself prints is kept.
+fn routeros_version_after(text: &str, marker: &str) -> Option<String> {
+    let rest = &text[text.find(marker)? + marker.len()..];
+    let v: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '.')
+        .take(16)
+        .collect();
+    let v = v.trim_end_matches('.').to_string();
+    let dotted = v.split('.').count() >= 2 && v.starts_with(|c: char| c.is_ascii_digit());
+    dotted.then_some(v)
+}
+
+const ROUTEROS: &str = "MikroTik RouterOS";
+
 /// Classify a server-first banner (bytes received before we sent anything).
 pub fn classify_banner(b: &[u8], port: u16) -> BannerClass {
     let mut c = BannerClass::default();
@@ -151,11 +186,26 @@ pub fn classify_banner(b: &[u8], port: u16) -> BannerClass {
     }
     let text = String::from_utf8_lossy(b);
     let first = text.lines().next().unwrap_or("").trim();
-    if b[0] == 0xFF {
+    if let Some(kind) = bgp_message(b) {
+        // Checked before Telnet: both start with 0xFF.
+        c.service = Some("bgp");
+        c.confidence = Some(Confidence::High);
+        c.facts.push(("bgp_message".into(), kind.into()));
+    } else if port == 2000 && b == [0x01, 0x00, 0x00, 0x00] {
+        // The RouterOS bandwidth test server greets every TCP client with these four bytes.
+        c.service = Some("mikrotik-btest");
+        c.product = Some(ROUTEROS.into());
+        c.confidence = Some(Confidence::Medium);
+        c.facts.push(("btest_hello".into(), "01 00 00 00 on TCP 2000".into()));
+    } else if b[0] == 0xFF {
         c.service = Some("telnet");
         c.confidence = Some(Confidence::High);
         c.facts
             .push(("telnet_negotiation".into(), "IAC option negotiation observed".into()));
+        if let Some(v) = routeros_version_after(&text, "MikroTik v") {
+            c.product = Some(ROUTEROS.into());
+            c.version = Some(v);
+        }
     } else if let Some(rest) = first.strip_prefix("SSH-") {
         c.service = Some("ssh");
         c.confidence = Some(Confidence::High);
@@ -165,7 +215,11 @@ pub fn classify_banner(b: &[u8], port: u16) -> BannerClass {
             Some((s, cmt)) => (s, Some(cmt)),
             None => (ident, None),
         };
-        if let Some((prod, ver)) = software.split_once('_') {
+        if software.starts_with("ROSSSH") {
+            // RouterOS names its SSH server ROSSSH. A release after it is kept when one is given.
+            c.product = Some(ROUTEROS.into());
+            c.version = routeros_version_after(software, "ROSSSH-");
+        } else if let Some((prod, ver)) = software.split_once('_') {
             c.product = Some(prod.to_string());
             c.version = Some(ver.to_string());
         } else if !software.is_empty() {
@@ -217,6 +271,10 @@ pub fn classify_banner(b: &[u8], port: u16) -> BannerClass {
             c.product = Some("FileZilla Server".into());
         } else if up.contains("VSFTPD") {
             c.product = Some("vsftpd".into());
+        } else if up.contains("MIKROTIK") {
+            // "220 gw FTP server (MikroTik 6.49.10) ready"
+            c.product = Some(ROUTEROS.into());
+            c.version = routeros_version_after(first, "(MikroTik ");
         }
     } else if first.starts_with("+OK") {
         c.service = Some("pop3");
@@ -280,6 +338,7 @@ pub fn service_by_port(port: u16) -> Option<&'static str> {
         389 => "ldap",
         443 | 4443 | 8443 | 9443 | 10443 => "https",
         636 => "ldaps",
+        179 => "bgp",
         1194 => "openvpn",
         1433 => "mssql",
         1521 => "oracle",
@@ -289,6 +348,7 @@ pub fn service_by_port(port: u16) -> Option<&'static str> {
         2376 => "docker-api-tls",
         3306 => "mysql",
         3389 => "rdp",
+        4786 => "cisco-smart-install",
         5432 => "postgresql",
         5900 => "vnc",
         5985 => "winrm",
@@ -297,6 +357,9 @@ pub fn service_by_port(port: u16) -> Option<&'static str> {
         6379 => "redis",
         6443 => "kubernetes-api",
         8006 => "proxmox-ve",
+        8291 => "winbox",
+        8728 => "routeros-api",
+        8729 => "routeros-api-ssl",
         9200 => "elasticsearch",
         9392 => "veeam-backup-service",
         9401 => "veeam-mount-service",
@@ -643,6 +706,8 @@ pub fn apply_probe(obs: &mut Observation, p: &crate::intel::Probe, r: &ProbeResp
         format!("fp_{}_status", p.id.replace('-', "_")),
         r.status.map(|c| c.to_string()).unwrap_or_else(|| "no_response".into()),
     );
+    let product_before = obs.product.clone();
+    let mut version_set = false;
     let mut any = false;
     for e in &p.extract {
         let raw = match e.from.as_str() {
@@ -684,7 +749,10 @@ pub fn apply_probe(obs: &mut Observation, p: &crate::intel::Probe, r: &ProbeResp
         }
         any = true;
         match e.set.as_deref() {
-            Some("version") => obs.version = Some(value.clone()),
+            Some("version") => {
+                obs.version = Some(value.clone());
+                version_set = true;
+            }
             Some("product") => obs.product = Some(value.clone()),
             _ => {}
         }
@@ -697,6 +765,19 @@ pub fn apply_probe(obs: &mut Observation, p: &crate::intel::Probe, r: &ProbeResp
     }
     if let Some(pw) = p.products.iter().find(|pw| obs.facts.contains_key(&pw.fact)) {
         obs.product = Some(pw.product.clone());
+    }
+    if obs.product != product_before {
+        // A device named by its own page replaces a guess from the Server header ("nginx/1.24.0"),
+        // and that header's version is the web server's, not the device's.
+        let from_server_header = obs
+            .facts
+            .get("product_evidence")
+            .map(|e| e.starts_with("server header"))
+            .unwrap_or(false);
+        if from_server_header && !version_set {
+            obs.version = None;
+        }
+        obs.facts.insert("product_evidence".to_string(), format!("probe {}", p.id));
     }
     any
 }

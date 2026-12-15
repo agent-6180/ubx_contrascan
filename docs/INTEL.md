@@ -31,7 +31,7 @@ Example: IIS2Bleed (CVE-2026-145705) needs HTTP/2 or HTTP/3 on HTTP.sys:
 
 The ALPN value comes from one extra TLS handshake that offers `h2, http/1.1` and sends no application data.
 
-**Families** map an identified product (IIS, Exchange, FortiOS, NetScaler, Ivanti, PAN-OS, SonicWall, Cisco ASA, VMware, Veeam, OpenSSH, RDP, SMB, Redis, Elasticsearch…) to its KEV entries. That gives one *exposed service* result per endpoint: "N currently exploited, M previously exploited CVEs". It has low confidence and works as a prioritized checklist. CVEs already covered by a curated rule are excluded.
+**Families** map an identified product (IIS, Exchange, FortiOS, NetScaler, Ivanti, PAN-OS, SonicWall, Cisco ASA, VMware, Veeam, OpenSSH, RDP, SMB, Redis, Elasticsearch, and the edge routers: Cisco IOS / IOS XE / IOS XR, Junos, MikroTik RouterOS, Arista EOS, Catalyst SD-WAN, Ubiquiti, DrayTek…) to its KEV entries. That gives one *exposed service* result per endpoint: "N currently exploited, M previously exploited CVEs". It has low confidence and works as a prioritized checklist. CVEs already covered by a curated rule are excluded.
 
 ## Fingerprint probes (version detection as signed data)
 
@@ -52,7 +52,32 @@ Passive identification reads one `HEAD /`. Many products only reveal their versi
 
 **Safety rails (enforced by the engine, not the pack):** GET/HEAD only, absolute path without control characters, no request body, no credentials, no NTLM/Negotiate, response read capped at 64 KiB, at most 6 probes per service, regexes size-limited, extracted values sanitized and length-capped, every probe must state why it is safe (`safety`). A pack that breaks a rule is refused at load.
 
-Current probes: Exchange build and front-end server name (EWS 401), OWA sign-in and ECP reachability, NetScaler firmware build date and management-GUI exposure, page title for unidentified web services (names J-Web and OpenVPN AS), OpenVPN AS admin reachability.
+Current probes: Exchange build and front-end server name (EWS 401), OWA sign-in and ECP reachability, NetScaler firmware build date and management-GUI exposure, page title and device markers for web services not yet named (J-Web, OpenVPN AS, the Cisco IOS XE Web UI, RouterOS WebFig with its release, EdgeOS, UniFi OS, SD-WAN Manager), the Arista eAPI realm, OpenVPN AS admin reachability.
+
+## Edge routers
+
+From 0.6.2 the default outside port list also covers what routers answer on: BGP (179), NETCONF over SSH (830), the MikroTik bandwidth test (2000), Cisco Smart Install (4786), TR-069 (7547), Winbox (8291) and the RouterOS API (8728, 8729). Versions 0.6.0 and 0.6.1 get the router definitions and fix steps from the feed and recognise what answers on the ports they already scan (RouterOS SSH and WebFig, the IOS XE Web UI, Arista eAPI). They do not scan the added ports unless asked to, read a BGP reply as Telnet, and can show a web proxy's version next to a product a probe named; the RouterOS release rule therefore judges a web service only when the WebFig page itself states the release.
+
+| Platform | Recognised by | What the definitions say |
+|---|---|---|
+| Cisco IOS XE (ASR 1000 and others) | the Web UI root page, a one line script that redirects to `/webui` (matched only at the start of the body) | Web UI reachable: the CVE-2023-20198 precondition, release not visible |
+| Cisco IOS | `Server: cisco-IOS`, SSH banner `Cisco-1.25` | HTTP server reachable; KEV checklist |
+| Cisco Smart Install | TCP 4786 open (port only) | CVE-2018-0171 precondition |
+| MikroTik RouterOS | SSH banner `ROSSSH`, the WebFig page title and the release it prints, FTP and Telnet greetings, the bandwidth test greeting on 2000 | MikroTrick (CVE-2026-67279 with CVE-2026-86060) when SSH answers; a verdict by release when the router states one; WebFig, Winbox, API and bandwidth test exposure |
+| Arista EOS | the eAPI realm `COMMAND_API_AUTH` on `/command-api` | eAPI reachable; KEV checklist (CVE-2026-7473 has no fix planned) |
+| Juniper Junos (SRX, EX, MX) | the J-Web login page | J-Web reachable; KEV checklist with the CVE-2025-21590 fixed releases |
+| Cisco Catalyst SD-WAN Manager | the exact login page title | login reachable; KEV checklist |
+| Ubiquiti EdgeOS / UniFi OS, DrayTek Vigor | the exact login page title, or the certificate the device presents | KEV checklist |
+| Any router | a BGP message sent to a host that is not a peer; an SSH server on port 830 | BGP answers strangers; NETCONF reachable |
+
+Limits, stated in every result they apply to:
+
+- **A device is named only by what it says about itself**: its own page, banner, realm or certificate. A page that merely mentions a product is not matched, and consumer brands (Zyxel, TP-Link, D-Link, NETGEAR) are not named yet for that reason.
+- **Routers rarely show their release before login.** RouterOS is the exception when WebFig, FTP or Telnet is open. Everything else is a precondition or a checklist, never a statement that the router is unpatched.
+- **UDP is not scanned.** SNMP (CVE-2025-20352 and the older IOS SNMP entries), IKE and DNS on a router are out of reach of this scan. The Cisco checklist says so.
+- **A Junos router that only answers SSH looks like any OpenSSH host.** It is not named.
+- **Winbox, the RouterOS API and Smart Install are port numbers only**: those protocols wait for the client to speak, and ContraScan sends nothing.
+- These fingerprints were built from vendor and researcher documentation and checked against fixtures, not against real devices.
 
 ## Adding this week's zero-day
 

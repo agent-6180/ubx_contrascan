@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "pack_version": "2026.12.15.0613",
-  "sequence": 202612150613,
-  "generated_at": "2026-12-15T06:13:57.854318Z",
+  "pack_version": "2026.12.15.1821",
+  "sequence": 202612151821,
+  "generated_at": "2026-12-15T18:21:18.663604934+00:00",
   "publisher": "UBX Cloud",
   "mitigations": [
     {
@@ -14,9 +14,12 @@
         "Install the 8 Dec 2026 .NET Framework and Windows updates and reboot.",
         "Rotate the ASP.NET machineKey on every server in the farm."
       ],
+      "interim": [],
       "after": [
         "Hunt for w3wp.exe spawning shells or vbc.exe since 9 Dec."
       ],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
@@ -28,9 +31,12 @@
         "Install the 10 Dec 2026 out-of-band IIS/Windows update (it also covers IIS2Bleed) and reboot.",
         "Review web.config <location> and <authorization> rules."
       ],
+      "interim": [],
       "after": [
         "Check logs for long URLs with '/.../' segments or cookieless '(X(...))' tokens."
       ],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
@@ -45,6 +51,9 @@
       "interim": [
         "Disable HTTP/2 and HTTP/3 on the binding."
       ],
+      "after": [],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
@@ -59,23 +68,35 @@
         "Confirm the mitigation for CVE-2026-145693 is applied. It is the CVE-2026-42897 rule: EEMS applies it on SE; on 2016 and 2019 run EOMT.ps1 -CVE \"CVE-2026-42897\".",
         "Restrict OWA to VPN or NetScaler pre-authentication."
       ],
+      "after": [],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
       "check_id": "UBX-INTEL-EXCHANGE-EOS",
+      "cves": [],
       "fix": [
         "Plan the move to Exchange Server SE: in place from 2019 CU14 or CU15 (CU15 can go straight to SE CU1, which needs the new SE product key), or a migration to new SE servers from 2016 and from 2019 before CU14."
       ],
       "interim": [
         "Keep OWA and ECP off the internet."
       ],
+      "after": [],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
       "check_id": "UBX-INTEL-EXCHANGE-ECP-EXPOSED",
+      "cves": [],
       "fix": [
         "Block /ecp from the internet (NetScaler responder policy or IIS IP restriction) and reach it over the management VPN."
       ],
+      "interim": [],
+      "after": [],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
@@ -89,33 +110,414 @@
       "fix": [
         "Upgrade to 14.1-73.41 or 13.1-64.28 or later (13.1-37.282 for FIPS/NDcPP). 12.1 and 13.0 are end of life."
       ],
+      "interim": [],
       "after": [
         "Kill active sessions.",
         "Hunt for persistence: unexpected .deb files under /vpn/scripts/linux/, /var/netscaler/logon/LogonPoint/custom/.ctxs.receiver, and Alias lines in httpd.conf."
       ],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
       "check_id": "UBX-INTEL-NETSCALER-MGMT-EXPOSED",
+      "cves": [],
       "fix": [
         "Serve management only on an internal NSIP reached over the management VPN.",
         "Remove the management service from internet-facing SNIPs."
       ],
+      "interim": [],
+      "after": [],
+      "verify": "",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
       "check_id": "UBX-INTEL-JWEB-EXPOSED",
+      "cves": [],
       "fix": [
         "Disable J-Web on untrust interfaces (set system services web-management ... interface to management only) or restrict it to trusted hosts."
       ],
+      "interim": [],
+      "after": [],
       "verify": "Scan again and confirm ports 80 and 443 no longer serve J-Web.",
+      "references": [],
       "updated": "2026-12-15"
     },
     {
       "check_id": "UBX-INTEL-OPENVPN-ADMIN-EXPOSED",
+      "cves": [],
       "fix": [
         "Restrict /admin to the management network or VPN.",
         "Require MFA for admin accounts."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "",
+      "references": [],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ROUTEROS-MIKROTRICK",
+      "cves": [
+        "CVE-2026-67279",
+        "CVE-2026-86060"
+      ],
+      "fix": [
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete.",
+        "Close management to untrusted networks: /ip service set ssh address=<management range>, the same for winbox, and disable telnet, ftp and www if unused. Reach the router over a VPN such as WireGuard instead."
+      ],
+      "interim": [
+        "If you cannot upgrade today, close SSH to the internet now: /ip service set ssh address=<management range> or a firewall input rule. That removes the path the attack uses."
+      ],
+      "after": [
+        "Look for the published signs of compromise before and after patching: /log print where message~\"user -2\" (a failed SSH login for user -2 followed by \"user <name> added by ssh:-2@<ip>\"), an unknown user such as ops in the full group (/user print detail), unknown SSH keys, scripts, schedulers and .rif files.",
+        "On RouterOS 7 check /system device-mode print for flagged, and the log for a critical entry: fixed releases flag a router they find compromised.",
+        "If anything turns up: isolate the router, save the log and an export as evidence, then reset and rebuild from a trusted backup with new credentials."
+      ],
+      "verify": "Scan again from outside: port 22 should no longer answer. /system resource print shows the running release.",
+      "references": [
+        "https://mikrotik.com/supportsec/september-2026-vulnerability/"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ROUTEROS-RELEASE-OUTDATED",
+      "cves": [
+        "CVE-2026-67279",
+        "CVE-2026-86060",
+        "CVE-2026-67277",
+        "CVE-2026-67281"
+      ],
+      "fix": [
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete.",
+        "Close management to untrusted networks: /ip service set ssh address=<management range>, the same for winbox, and disable telnet, ftp and www if unused. Reach the router over a VPN such as WireGuard instead."
+      ],
+      "interim": [
+        "Until the upgrade, close SSH, WebFig and the bandwidth test server to untrusted networks."
+      ],
+      "after": [
+        "Look for the published signs of compromise before and after patching: /log print where message~\"user -2\" (a failed SSH login for user -2 followed by \"user <name> added by ssh:-2@<ip>\"), an unknown user such as ops in the full group (/user print detail), unknown SSH keys, scripts, schedulers and .rif files.",
+        "On RouterOS 7 check /system device-mode print for flagged, and the log for a critical entry: fixed releases flag a router they find compromised.",
+        "If anything turns up: isolate the router, save the log and an export as evidence, then reset and rebuild from a trusted backup with new credentials."
+      ],
+      "verify": "/system resource print shows the release. Scan again: the result should read as fixed.",
+      "references": [
+        "https://mikrotik.com/supportsec/september-2026-vulnerability/"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ROUTEROS-BTEST-EXPOSED",
+      "cves": [
+        "CVE-2026-67277"
+      ],
+      "fix": [
+        "Turn the bandwidth test server off unless you are running a test: /tool bandwidth-server set enabled=no.",
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete."
+      ],
+      "interim": [
+        "If it must stay on, allow TCP and UDP 2000 only from the hosts that test."
+      ],
+      "after": [],
+      "verify": "Scan again from outside: port 2000 should no longer answer.",
+      "references": [
+        "https://mikrotik.com/supportsec/september-2026-vulnerability/"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ROUTEROS-WEBFIG-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Close WebFig to untrusted networks: /ip service set www disabled=yes and www-ssl the same, or limit them with address=<management range>.",
+        "Manage the router over a VPN such as WireGuard. MikroTik's default firewall blocks management from the WAN side: check which input rule was added to open it.",
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "Scan again from outside: ports 80 and 443 should no longer show the RouterOS page.",
+      "references": [
+        "https://mikrotik.com/supportsec/september-2026-vulnerability/"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ROUTEROS-WINBOX-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Limit Winbox and the API to management addresses: /ip service set winbox address=<management range>, and disable api and api-ssl if nothing uses them.",
+        "Drop these ports on the WAN side in the firewall input chain as well.",
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "Scan again from outside: ports 8291, 8728 and 8729 should no longer answer.",
+      "references": [],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-MIKROTIK",
+      "cves": [],
+      "fix": [
+        "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later (/system package update install). 7.23.4 and 7.24.2 fix SSH, WebFig and the bandwidth test, but their certificate fix was incomplete.",
+        "Close management to untrusted networks: /ip service set ssh address=<management range>, the same for winbox, and disable telnet, ftp and www if unused. Reach the router over a VPN such as WireGuard instead.",
+        "Turn off services you do not use: /tool bandwidth-server set enabled=no, and /ip smb set enabled=no."
+      ],
+      "interim": [],
+      "after": [
+        "Look for the published signs of compromise before and after patching: /log print where message~\"user -2\" (a failed SSH login for user -2 followed by \"user <name> added by ssh:-2@<ip>\"), an unknown user such as ops in the full group (/user print detail), unknown SSH keys, scripts, schedulers and .rif files.",
+        "On RouterOS 7 check /system device-mode print for flagged, and the log for a critical entry: fixed releases flag a router they find compromised.",
+        "If anything turns up: isolate the router, save the log and an export as evidence, then reset and rebuild from a trusted backup with new credentials."
+      ],
+      "verify": "",
+      "references": [
+        "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-IOSXE-WEBUI-EXPOSED",
+      "cves": [
+        "CVE-2023-20198",
+        "CVE-2023-20273"
+      ],
+      "fix": [
+        "If the Web UI is not needed, turn it off: no ip http server and no ip http secure-server.",
+        "If it is needed, limit it to management hosts: a standard access list applied with ip http access-class, and never on an internet facing interface.",
+        "Upgrade to a release that fixes CVE-2023-20198 and CVE-2023-20273: 17.9.4a, 17.6.6a or 17.3.8a or later in your train (16.12.10a for Catalyst 3650 and 3850). Cisco Software Checker gives the first fixed release for any other train."
+      ],
+      "interim": [],
+      "after": [
+        "Check for the implant from a workstation: curl -k -H \"Authorization: 0ff4fbf0ecffa77ce8d3852a29263e263838e9bb\" -X POST \"https://<device>/webui/logoutconfirm.html?logon_hash=1\". A hexadecimal string in the reply means it is present.",
+        "Review local users (show running-config | include username) for accounts nobody created, and the logs for configuration changes by unknown users.",
+        "If the device was reachable while unpatched, treat its credentials and keys as known to an attacker and replace them."
+      ],
+      "verify": "Scan again from outside: the Web UI should no longer answer. show running-config | include ip http shows what is still on.",
+      "references": [
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-webui-privesc-j22SaA4z"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-IOS-HTTP-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Turn the HTTP server off: no ip http server and no ip http secure-server.",
+        "If it is needed, limit it to management hosts with a standard access list applied by ip http access-class, and require local or AAA authentication (ip http authentication)."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "Scan again from outside: the HTTP server should no longer answer.",
+      "references": [],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-CISCO-SMART-INSTALL-EXPOSED",
+      "cves": [
+        "CVE-2018-0171"
+      ],
+      "fix": [
+        "Check the feature: show vstack config. Role: Client with Oper Mode: Enabled means it is on.",
+        "Disable it where it is not needed: no vstack. Releases that carry the fix for Cisco bug CSCvd36820 turn it off by themselves when it is unused.",
+        "Upgrade to a release that fixes CVE-2018-0171 (Cisco Software Checker)."
+      ],
+      "interim": [
+        "Block TCP 4786 from everything but the Smart Install director with an interface or infrastructure access list."
+      ],
+      "after": [
+        "Compare the running and startup configuration with your records, and check for unexpected reloads, new local users, changed SNMP communities and unknown TFTP transfers: this feature was used to copy and replace configurations."
+      ],
+      "verify": "Scan again from outside: port 4786 should no longer answer.",
+      "references": [
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20180328-smi2"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-CISCO-IOS",
+      "cves": [],
+      "fix": [
+        "Find the first fixed release for the running software with Cisco Software Checker (paste show version) and upgrade to it. On ASR 1000 routers that covers the IOS XE entries on this list.",
+        "SNMP (CVE-2025-20352 and the 2017 SNMP entries): allow SNMP only from the monitoring hosts with an access list on the community or group, prefer SNMPv3, and until the upgrade exclude the affected OIDs with the snmp-server view from Cisco's advisory.",
+        "Web UI (CVE-2023-20198): no ip http server and no ip http secure-server, or restrict it to management hosts.",
+        "Smart Install (CVE-2018-0171): no vstack.",
+        "Management plane: SSH only (transport input ssh) with an access-class on the vty lines, and an infrastructure access list at the edge that lets only management hosts and routing peers reach the router's own addresses."
+      ],
+      "interim": [],
+      "after": [
+        "If the Web UI or Smart Install was reachable while unpatched, check for unknown local users, the Web UI implant and configuration changes, and replace credentials and keys."
+      ],
+      "verify": "",
+      "references": [
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-snmp-x4LPhte",
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-webui-privesc-j22SaA4z",
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20180328-smi2",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-JUNIPER",
+      "cves": [
+        "CVE-2025-21590"
+      ],
+      "fix": [
+        "Upgrade Junos to a release Juniper lists as fixed for your platform. CVE-2025-21590 is fixed in 21.2R3-S9, 21.4R3-S10, 22.2R3-S6, 22.4R3-S6, 23.2R2-S3, 23.4R2-S4, 24.2R1-S2, 24.2R2, 24.4R1 and later. Hardware and releases that are end of life get no fix: replace them.",
+        "Protect the routing engine: an input firewall filter on lo0 that allows SSH, NETCONF and SNMP only from management prefixes, and BGP only from configured neighbours.",
+        "Turn off what is not used: delete system services web-management, delete system services telnet, delete system services ftp.",
+        "Give shell access to as few accounts as possible: CVE-2025-21590 needs a shell on the device first."
+      ],
+      "interim": [],
+      "after": [
+        "After upgrading, run the Juniper Malware Removal Tool (JMRT) quick scan and integrity check as Juniper's bulletin describes. Upgrading does not show that a router that was already compromised is clean.",
+        "Review local accounts, SSH keys and TACACS+ or RADIUS logs for logins nobody can explain."
+      ],
+      "verify": "",
+      "references": [
+        "https://supportportal.juniper.net/s/article/2025-03-Out-of-Cycle-Security-Bulletin-Junos-OS-A-local-attacker-with-shell-access-can-execute-arbitrary-code-CVE-2025-21590",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-ARISTA-EAPI-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Serve eAPI only in the management VRF: under management api http-commands, enable it in that VRF and shut it down in the default one.",
+        "Bind an access list to it so that only automation hosts can connect, use HTTPS only, and give the eAPI user a role with just the commands it needs.",
+        "Apply a control plane access list (system control-plane) so that SSH, eAPI and SNMP answer management hosts only."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "show management api http-commands lists where it runs. Scan again from outside: /command-api should no longer answer.",
+      "references": [
+        "https://arista.my.site.com/AristaCommunity/s/article/securing-eapi"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-ARISTA-EOS",
+      "cves": [
+        "CVE-2026-7473"
+      ],
+      "fix": [
+        "CVE-2026-7473 (Arista Security Advisory 0137): no software fix is planned. On 7020R, 7280R, 7280R2, 7500R and 7500R2 a switch that decapsulates tunnels also decapsulates and forwards unexpected tunnel protocols sent to its decapsulation address. Apply the access lists from the advisory, upstream or on the switch, so that only your own tunnel sources and protocols reach that address.",
+        "On 7280R3, 7500R3 and 7800R3 the exposure is limited to IP in IPv6 and GUEv6: filter those the same way if you do not use them.",
+        "Keep eAPI, SSH and SNMP in the management VRF behind access lists."
+      ],
+      "interim": [],
+      "after": [
+        "On switch access lists Arista notes a TCAM profile change is needed: plan it in a maintenance window and check that other traffic to the decapsulation address still passes."
+      ],
+      "verify": "",
+      "references": [
+        "https://www.arista.com/en/support/advisories-notices/security-advisory/24005-security-advisory-0137"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-SDWAN-MANAGER-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Put a firewall in front of Manager, Controller and Validator that allows only your known edge, controller and administrator addresses. Cisco and CISA both say these systems should not face untrusted networks.",
+        "Upgrade all three to the fixed release Cisco lists for your train. The June 2026 remediation named 20.9.9.2, 20.12.7.2, 20.15.4.5, 20.15.5.3, 20.18.3.1 and 26.1.1.2; later advisories, such as the one for CVE-2026-76504, may need a newer one."
+      ],
+      "interim": [],
+      "after": [
+        "Follow CISA's hunt guidance for Emergency Directive 26-03: keep snapshots and logs, and look for unknown peers, accounts and root logins.",
+        "If root compromise is found, rebuild Manager, Controller and Validator from patched images, move the edges to the rebuilt systems and create new administrator accounts with new credentials."
+      ],
+      "verify": "Scan again from an address that is not on the allow list: the login page should not answer.",
+      "references": [
+        "https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems",
+        "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K",
+        "https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/226014-remediate-catalyst-sd-wan-security.html"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-CISCO-SDWAN",
+      "cves": [],
+      "fix": [
+        "Upgrade Manager, Controller and Validator to the fixed release Cisco lists for your train in its Catalyst SD-WAN advisories. The June 2026 remediation named 20.9.9.2, 20.12.7.2, 20.15.4.5, 20.15.5.3, 20.18.3.1 and 26.1.1.2; check the newest advisory before choosing.",
+        "Allow only known edge, controller and administrator addresses to reach these systems."
+      ],
+      "interim": [],
+      "after": [
+        "Follow CISA's hunt guidance for Emergency Directive 26-03, and rebuild from patched images if root compromise is found."
+      ],
+      "verify": "",
+      "references": [
+        "https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems",
+        "https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/226014-remediate-catalyst-sd-wan-security.html",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-BGP-OPEN-TO-STRANGERS",
+      "cves": [],
+      "fix": [
+        "Allow TCP 179 to the router only from configured neighbours. IOS XE and IOS XR: an infrastructure access list at the edge, or control plane policing. Junos: a lo0 input filter whose source prefix list is built from the configured neighbours (apply-path). EOS: a control plane access list. RouterOS: a firewall input rule.",
+        "Turn on TTL security (GTSM) for directly connected sessions, so packets from more than one hop away are dropped.",
+        "Authenticate sessions with TCP-AO, or MD5 where the peer supports nothing better."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "Scan again from an address that is not a peer: port 179 should not answer.",
+      "references": [],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-NETCONF-EXPOSED",
+      "cves": [],
+      "fix": [
+        "Allow port 830 only from the automation hosts: a lo0 filter on Junos, a control plane or vty access list on IOS XE, a control plane access list in the management VRF on EOS.",
+        "If nothing uses NETCONF, turn it off (Junos: delete system services netconf; IOS XE: no netconf-yang)."
+      ],
+      "interim": [],
+      "after": [],
+      "verify": "Scan again from outside: port 830 should no longer answer.",
+      "references": [],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-UBIQUITI",
+      "cves": [],
+      "fix": [
+        "Update to the current UniFi OS or EdgeOS release. The three UniFi OS flaws added to CISA KEV in June 2026 (CVE-2026-34908, CVE-2026-34909, CVE-2026-34910) are fixed in the releases named in Ubiquiti's security advisory bulletin.",
+        "Take the management page off the WAN side and manage through a VPN.",
+        "Replace default and reused credentials: EdgeRouters still on default passwords have been used as attacker infrastructure."
+      ],
+      "interim": [],
+      "after": [
+        "After updating, reset to factory settings if compromise is suspected, then set it up again by hand: a restored backup can bring back an attacker's settings.",
+        "Check DNS servers, port forwards, VPN users and scheduled tasks for entries you did not create."
+      ],
+      "verify": "",
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-KEV-DRAYTEK",
+      "cves": [],
+      "fix": [
+        "Install the current firmware from the vendor. If the model is end of life and gets no fixes, replace it: several entries on this list will never be patched.",
+        "Turn off remote (WAN side) management, UPnP on the WAN side and any cloud remote access that is not used.",
+        "Change default and reused administrator passwords."
+      ],
+      "interim": [],
+      "after": [
+        "After updating, reset to factory settings if compromise is suspected, then set it up again by hand: a restored backup can bring back an attacker's settings.",
+        "Check DNS servers, port forwards, VPN users and scheduled tasks for entries you did not create."
+      ],
+      "verify": "",
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
       ],
       "updated": "2026-12-15"
     }

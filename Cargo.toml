@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/contrascan-core", "crates/contrascan-cli", "crates/contrascan-gui"]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 rust-version = "1.80"
 license = "LicenseRef-UBX-ContraScan-Source-Available-1.0"

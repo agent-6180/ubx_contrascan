@@ -530,6 +530,493 @@
     "confidence": "medium",
     "note": "/admin/ answered HTTP {fact:fp_openvpn_admin_status} from the internet."
    }
+  },
+  {
+   "id": "routeros-mikrotrick",
+   "name": "MikroTrick: RouterOS SSH takeover without a login",
+   "aka": [
+    "MikroTrick"
+   ],
+   "cves": [
+    "CVE-2026-67279",
+    "CVE-2026-86060"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "Two chained RouterOS SSH flaws let anyone who can reach the SSH port run commands with full administrator rights without logging in. Attacks started on 2 September 2026, before the fix. MikroTik fixed both on 3 September in 6.49.21, 7.23.4 and 7.24.2.",
+   "limitations": "The SSH banner does not show the RouterOS release, so patch level was not determined: the router may already run a fixed release. What was observed is that RouterOS SSH answers from where the scan ran.",
+   "remediation": "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later, close SSH to untrusted networks, and check the log for the published signs of compromise.",
+   "references": [
+    "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://nvd.nist.gov/vuln/detail/CVE-2026-67279"
+   ],
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "ssh"
+    },
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "rosssh"
+    },
+    {
+     "field": "version",
+     "op": "absent",
+     "value": ""
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "medium",
+    "note": "RouterOS SSH (banner ROSSSH) answers here: the MikroTrick precondition is exposed. The release is not shown."
+   }
+  },
+  {
+   "id": "routeros-release-outdated",
+   "name": "RouterOS release older than the September 2026 fixes",
+   "aka": [],
+   "cves": [
+    "CVE-2026-67279",
+    "CVE-2026-86060",
+    "CVE-2026-67277",
+    "CVE-2026-67281"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "The router states its RouterOS release. Releases before 6.49.21, 7.23.4 and 7.24.2 carry the September 2026 flaws: SSH takeover without a login (CVE-2026-67279 with CVE-2026-86060, exploited since 2 September 2026), a bandwidth test crash and memory leak (CVE-2026-67277), and on 7.20 and later a WebFig file read without a login (CVE-2026-67281).",
+   "limitations": "The release is the one the router itself prints (WebFig page, FTP or Telnet greeting, or SSH banner). Which of the flawed services are reachable is a separate question: see the other RouterOS results for this address. The certificate fix (CVE-2026-67278) is complete only in 7.23.6 and 7.24.3.",
+   "remediation": "Upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later and check the log for the published signs of compromise.",
+   "references": [
+    "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "mikrotik"
+    },
+    {
+     "field": "version",
+     "op": "present",
+     "value": ""
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "service",
+       "op": "equals",
+       "value": "http|https"
+      },
+      {
+       "field": "fact:fp_routeros_version",
+       "op": "absent",
+       "value": ""
+      }
+     ],
+     "outcome": "inconclusive",
+     "confidence": "low",
+     "note": "This is a RouterOS WebFig page, but the release shown ({version}) was not stated by RouterOS itself and may belong to a web proxy in front of the router. Read the release on the router: /system resource print."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "contains",
+       "value": "beta|rc"
+      }
+     ],
+     "outcome": "inconclusive",
+     "confidence": "low",
+     "note": "RouterOS {version} is a testing build. Compare it by hand with 7.25beta3, the first testing build with the fixes."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "version_ge",
+       "value": "7.24.2"
+      }
+     ],
+     "outcome": "no_finding_for_completed_checks",
+     "confidence": "high",
+     "note": "RouterOS {version} includes the September 2026 fixes."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "version_ge",
+       "value": "7.24"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "high",
+     "note": "RouterOS {version} is older than 7.24.2, the first stable release with the September 2026 fixes."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "version_ge",
+       "value": "7.23.4"
+      }
+     ],
+     "outcome": "no_finding_for_completed_checks",
+     "confidence": "high",
+     "note": "RouterOS {version} includes the September 2026 fixes."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "version_ge",
+       "value": "7"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "high",
+     "note": "RouterOS {version} is older than 7.23.4, the first long-term release with the September 2026 fixes."
+    },
+    {
+     "when": [
+      {
+       "field": "version",
+       "op": "version_ge",
+       "value": "6.49.21"
+      }
+     ],
+     "outcome": "no_finding_for_completed_checks",
+     "confidence": "high",
+     "note": "RouterOS {version} includes the September 2026 fixes."
+    }
+   ],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "high",
+    "note": "RouterOS {version} is older than 6.49.21, the first 6.x release with the September 2026 fixes."
+   }
+  },
+  {
+   "id": "routeros-btest-exposed",
+   "name": "RouterOS bandwidth test server reachable",
+   "aka": [],
+   "cves": [
+    "CVE-2026-67277"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "high",
+   "summary": "The RouterOS bandwidth test server answers here. A crafted request to it can crash the router or leak small amounts of memory without a login (CVE-2026-67277, on CISA KEV since 10 September 2026). Fixed in 6.49.21, 7.23.4 and 7.24.2.",
+   "limitations": "Identified by the four byte greeting the bandwidth test server sends on TCP 2000. The RouterOS release was not determined.",
+   "remediation": "Turn the bandwidth test server off (/tool bandwidth-server set enabled=no) and upgrade RouterOS to 6.49.21, 7.23.6 or 7.24.3 or later.",
+   "references": [
+    "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "mikrotik-btest"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "medium",
+    "note": "The bandwidth test server greeted the scan on TCP 2000."
+   }
+  },
+  {
+   "id": "routeros-webfig-exposed",
+   "name": "RouterOS WebFig management page reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "WebFig is the RouterOS management page. MikroTik's September 2026 bulletin says it should not be open to untrusted networks: on RouterOS 7.20 and later a flaw in it let anyone read files from the router, credentials included, without logging in (CVE-2026-67281, fixed in 7.23.4 and 7.24.2).",
+   "limitations": "Identified by the WebFig landing page. The default RouterOS firewall blocks management from the WAN side, so this usually means it was opened by hand.",
+   "remediation": "Close WebFig to untrusted networks (/ip service set www disabled=yes, or limit it with address=) and reach the router over a VPN.",
+   "references": [
+    "https://mikrotik.com/supportsec/september-2026-vulnerability/",
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "mikrotik"
+    },
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "http|https"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The RouterOS WebFig page ({fact:fp_title}) answers here."
+   }
+  },
+  {
+   "id": "routeros-winbox-exposed",
+   "name": "RouterOS Winbox or API port reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "medium",
+   "summary": "Winbox (8291) and the RouterOS API (8728, 8729) are management services. Winbox carried CVE-2018-14847, which is on CISA KEV and was used to take over routers at scale. MikroTik's default firewall keeps these ports closed to the WAN side.",
+   "limitations": "Port number only: Winbox and the API wait for the client to speak first, and ContraScan sends nothing. Another service on this port would look the same.",
+   "remediation": "Limit Winbox and the API to management addresses (/ip service set winbox address=...) or disable the ones not in use.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "port",
+     "op": "equals",
+     "value": "8291|8728|8729"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "exposed_service",
+    "confidence": "low",
+    "note": "A RouterOS management port (Winbox 8291, API 8728 or API-SSL 8729) accepts connections here. The protocol was not spoken."
+   }
+  },
+  {
+   "id": "iosxe-webui-exposed",
+   "name": "Cisco IOS XE Web UI reachable",
+   "aka": [],
+   "cves": [
+    "CVE-2023-20198",
+    "CVE-2023-20273"
+   ],
+   "tier": "previously_exploited",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "The IOS XE Web UI is the door used in the October 2023 mass compromise: CVE-2023-20198 let anyone create an administrator account through it and CVE-2023-20273 turned that into root. Fixed in 17.9.4a, 17.6.6a and 17.3.8a (16.12.10a for Catalyst 3650 and 3850). Cisco's advice is to keep the Web UI away from the internet and untrusted networks whatever the release.",
+   "limitations": "Identified by the Web UI redirect page. The IOS XE release is not shown before login, so patch level was not determined. The implant check is a POST request, which ContraScan does not send.",
+   "remediation": "Turn the HTTP server off (no ip http server, no ip http secure-server) or restrict it to management hosts, and upgrade to a fixed release.",
+   "references": [
+    "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-iosxe-webui-privesc-j22SaA4z",
+    "https://www.cisa.gov/guidance-addressing-cisco-ios-xe-web-ui-vulnerabilities",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "ios xe web ui"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "low",
+    "note": "The IOS XE Web UI answers here: the root page redirects to /webui."
+   }
+  },
+  {
+   "id": "ios-http-exposed",
+   "name": "Cisco IOS HTTP server reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "The built in HTTP server of Cisco IOS is a management interface (CISA BOD 23-02). It has a long record of flaws, and an old one in it, CVE-2008-4128, was added to CISA KEV in July 2026.",
+   "limitations": "Identified by the Server header cisco-IOS. The IOS release is not shown before login.",
+   "remediation": "Turn the HTTP server off (no ip http server, no ip http secure-server) or restrict it to management hosts with ip http access-class.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "cisco-ios"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The Cisco IOS HTTP server answers here."
+   }
+  },
+  {
+   "id": "cisco-smart-install-exposed",
+   "name": "Cisco Smart Install port reachable",
+   "aka": [],
+   "cves": [
+    "CVE-2018-0171"
+   ],
+   "tier": "previously_exploited",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "TCP 4786 is Cisco Smart Install, a zero touch setup feature that is on by default on older IOS and IOS XE switch software. CVE-2018-0171 gives remote code execution through it without a login, and Cisco reported continued exploitation in August 2025.",
+   "limitations": "Port number only: the Smart Install protocol was not spoken, so another service on 4786 would look the same.",
+   "remediation": "Disable Smart Install with no vstack where it is not needed, block TCP 4786 from untrusted networks, and upgrade to a fixed release.",
+   "references": [
+    "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20180328-smi2",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "port",
+     "op": "equals",
+     "value": "4786"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "low",
+    "note": "TCP 4786, the Cisco Smart Install port, accepts connections here."
+   }
+  },
+  {
+   "id": "arista-eapi-exposed",
+   "name": "Arista EOS eAPI reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "eAPI runs CLI commands on an Arista switch or router over HTTP or HTTPS. It is a management interface (CISA BOD 23-02) and belongs in the management VRF behind an access list.",
+   "limitations": "Identified by the eAPI authentication realm on /command-api. The EOS release is not shown before login.",
+   "remediation": "Serve eAPI only in the management VRF, bind an access list to it, and keep it off internet facing interfaces.",
+   "references": [
+    "https://arista.my.site.com/AristaCommunity/s/article/securing-eapi",
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "arista"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The eAPI endpoint answered with its authentication realm ({fact:fp_arista_eapi})."
+   }
+  },
+  {
+   "id": "sdwan-manager-exposed",
+   "name": "Cisco Catalyst SD-WAN Manager login reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "SD-WAN Manager (vManage) controls every router in the overlay. Nine Catalyst SD-WAN flaws were added to CISA KEV in 2026, two of them authentication bypasses, and CISA issued Emergency Directive 26-03. Cisco and CISA say to keep these systems off untrusted networks and to allow only known addresses.",
+   "limitations": "Identified by the login page title. The release is not shown before login.",
+   "remediation": "Put a firewall in front of Manager, Controller and Validator that allows only known addresses, and upgrade to the fixed release for your train.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems",
+    "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-hardening-sdwan-faLcR3K",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "sd-wan manager"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The SD-WAN Manager login page ({fact:fp_title}) answers here."
+   }
+  },
+  {
+   "id": "bgp-open-to-strangers",
+   "name": "BGP answers hosts that are not peers",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "medium",
+   "summary": "TCP 179 should answer configured BGP neighbours only. A session port open to everyone invites resets and resource exhaustion, and whatever the next BGP parsing flaw turns out to be: several older ones are on CISA KEV.",
+   "limitations": "A BGP message from the far end is direct evidence. Without one this is the open port only, and a filter that drops later packets would not show.",
+   "remediation": "Allow TCP 179 only from configured neighbours with an infrastructure or control plane filter, and turn on TTL security (GTSM) and session authentication.",
+   "references": [
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "bgp"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "fact:bgp_message",
+       "op": "present",
+       "value": ""
+      }
+     ],
+     "outcome": "verified_finding",
+     "confidence": "high",
+     "note": "A BGP speaker sent a {fact:bgp_message} message to the scan, which is not one of its peers."
+    }
+   ],
+   "default": {
+    "outcome": "exposed_service",
+    "confidence": "low",
+    "note": "TCP 179 accepted a connection from the scan, which is not a peer. No BGP message was received."
+   }
+  },
+  {
+   "id": "netconf-exposed",
+   "name": "NETCONF over SSH reachable",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "medium",
+   "summary": "Port 830 is NETCONF, the configuration API of Junos, IOS XE, EOS and other network systems. It is a management interface (CISA BOD 23-02) and should answer management hosts only.",
+   "limitations": "Identified by an SSH banner on port 830. The NETCONF subsystem itself was not requested.",
+   "remediation": "Allow port 830 only from management hosts, or turn NETCONF off where automation does not use it.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "port",
+     "op": "equals",
+     "value": "830"
+    },
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "ssh"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "exposed_service",
+    "confidence": "medium",
+    "note": "An SSH server answers on port 830, the NETCONF port."
+   }
   }
  ],
  "families": [
@@ -909,7 +1396,7 @@
   },
   {
    "id": "juniper",
-   "name": "Juniper Junos / SRX",
+   "name": "Juniper Junos (SRX, EX, MX)",
    "applies": [
     {
      "field": "any",
@@ -925,7 +1412,124 @@
      ]
     }
    ],
-   "note": "Junos release is not visible before login: treat as a checklist."
+   "note": "Junos release is not visible before login: treat as a checklist. CVE-2025-21590 needs shell access first; it was used to plant backdoors on MX routers running end of life Junos."
+  },
+  {
+   "id": "cisco-ios",
+   "name": "Cisco IOS / IOS XE / IOS XR",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "cisco-ios|cisco ios xe|cisco-1.25|cisco-2.0"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Cisco",
+     "product": [
+      "IOS"
+     ]
+    }
+   ],
+   "note": "Most of these entries are in SNMP, IKE, DHCP and other UDP services, which this scan does not test. The release is not visible before login: treat as a checklist."
+  },
+  {
+   "id": "mikrotik",
+   "name": "MikroTik RouterOS",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "mikrotik|rosssh|routeros"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "MikroTik",
+     "product": []
+    }
+   ],
+   "note": "CVEs already judged by a RouterOS rule for this service are left out here."
+  },
+  {
+   "id": "arista-eos",
+   "name": "Arista EOS",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "arista eos"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Arista",
+     "product": [
+      "Extensible Operating System",
+      "EOS"
+     ]
+    }
+   ],
+   "note": "CVE-2026-7473 is in tunnel decapsulation on the data plane, which a TCP scan cannot see; Arista plans no software fix for it. The release is not visible before login: treat as a checklist."
+  },
+  {
+   "id": "cisco-sdwan",
+   "name": "Cisco Catalyst SD-WAN Manager / Controller",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "sd-wan manager|vmanage|viptela"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Cisco",
+     "product": [
+      "SD-WAN"
+     ]
+    }
+   ],
+   "note": "Several entries are in the control connections between SD-WAN components, not in the web login that was seen. The release is not visible before login: treat as a checklist."
+  },
+  {
+   "id": "ubiquiti",
+   "name": "Ubiquiti EdgeOS / UniFi OS",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "ubiquiti|edgeos|unifi os"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Ubiquiti",
+     "product": []
+    }
+   ],
+   "note": "The release is not visible before login: treat as a checklist."
+  },
+  {
+   "id": "draytek",
+   "name": "DrayTek Vigor",
+   "applies": [
+    {
+     "field": "cert",
+     "op": "contains",
+     "value": "draytek|vigor router"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "DrayTek",
+     "product": [
+      "Vigor Routers"
+     ]
+    }
+   ],
+   "note": "Matched on the certificate the router presents; the model was not determined. The release is not visible before login: treat as a checklist."
   }
  ],
  "kev": [],
@@ -1079,17 +1683,17 @@
   },
   {
    "id": "http-title",
-   "name": "Page title for unidentified web services",
+   "name": "Page title and device markers for web services not yet named",
    "applies": [
-    {
-     "field": "product",
-     "op": "absent",
-     "value": ""
-    },
     {
      "field": "service",
      "op": "equals",
      "value": "http|https"
+    },
+    {
+     "field": "product",
+     "op": "not_contains",
+     "value": "fortinet|netscaler|palo alto|ivanti|sonicwall|cisco asa|exchange|proxmox|veeam|vmware|elasticsearch|microsoft-iis|microsoft-httpapi"
     }
    ],
    "method": "GET",
@@ -1109,6 +1713,37 @@
      "from": "body",
      "regex": "(OpenVPN Access Server|OpenVPN Inc\\.|openvpn-as)",
      "fact": "fp_openvpn_as"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)^\\s*(?:<html[^>]*>\\s*)?<script[^>]*>\\s*window\\.onload\\s*=\\s*function\\s*\\(\\)\\s*\\{\\s*(url\\s*=\\s*'/webui')\\s*;\\s*window\\.location\\.href\\s*=\\s*url",
+     "fact": "fp_iosxe_webui"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*(RouterOS router configuration page)\\s*</title>",
+     "fact": "fp_routeros"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*RouterOS router configuration page\\s*</title>.*?RouterOS v(\\d+\\.\\d+(?:\\.\\d+)?(?:beta\\d+|rc\\d+)?)",
+     "fact": "fp_routeros_version",
+     "set": "version"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*(EdgeOS)\\s*</title>",
+     "fact": "fp_edgeos"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*(UniFi OS)\\s*</title>",
+     "fact": "fp_unifi_os"
+    },
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*(Cisco vManage|Cisco SD-WAN|Cisco Catalyst SD-WAN(?: Manager)?)\\s*</title>",
+     "fact": "fp_sdwan_manager"
     }
    ],
    "products": [
@@ -1119,9 +1754,29 @@
     {
      "fact": "fp_openvpn_as",
      "product": "OpenVPN Access Server"
+    },
+    {
+     "fact": "fp_iosxe_webui",
+     "product": "Cisco IOS XE Web UI"
+    },
+    {
+     "fact": "fp_routeros",
+     "product": "MikroTik RouterOS (WebFig)"
+    },
+    {
+     "fact": "fp_edgeos",
+     "product": "Ubiquiti EdgeOS"
+    },
+    {
+     "fact": "fp_unifi_os",
+     "product": "Ubiquiti UniFi OS"
+    },
+    {
+     "fact": "fp_sdwan_manager",
+     "product": "Cisco Catalyst SD-WAN Manager"
     }
    ],
-   "safety": "GET / on services the passive pass could not name; the title and two product markers are kept, nothing else."
+   "safety": "GET / on web services the passive pass could not name as a specific product. The page title, the RouterOS release a WebFig page prints, and a handful of device markers are kept, nothing else."
   },
   {
    "id": "openvpn-admin",
@@ -1142,6 +1797,41 @@
     }
    ],
    "safety": "GET of the admin login page without credentials; only the status is recorded."
+  },
+  {
+   "id": "arista-eapi",
+   "name": "Arista EOS eAPI endpoint",
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "http|https"
+    },
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "nginx|basehttp"
+    },
+    {
+     "field": "product",
+     "op": "not_contains",
+     "value": "fortinet|netscaler|palo alto|ivanti|sonicwall|cisco asa|exchange|proxmox|veeam|vmware|elasticsearch|microsoft-iis|microsoft-httpapi|cisco ios xe|mikrotik|ubiquiti|sd-wan"
+    }
+   ],
+   "method": "GET",
+   "path": "/command-api",
+   "extract": [
+    {
+     "from": "header:www-authenticate",
+     "regex": "(?i)(COMMAND_API_AUTH)",
+     "fact": "fp_arista_eapi"
+    }
+   ],
+   "product": "Arista EOS (eAPI)",
+   "safety": "GET without credentials of the eAPI path. A switch answers 401 with its authentication realm before it reads any command; other servers answer 404. Nothing is posted.",
+   "references": [
+    "https://arista.my.site.com/AristaCommunity/s/article/securing-eapi"
+   ]
   }
  ],
  "version_labels": [

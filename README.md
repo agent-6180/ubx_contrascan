@@ -45,7 +45,8 @@ Want to try it without scanning anything real? **Scan > Self-test** runs against
 | **Local network scan** | **My local network** scans the private subnet your PC is on with a port list made for the inside: file sharing, remote desktop, printers, hypervisors, storage, databases and device admin pages. A replacement for the IP scanner you would otherwise go looking for. |
 | **Inside or outside view** | A scan of your own address from behind it is not what the internet sees. ContraScan tells you which view you have, and lets you save a network to scan from elsewhere. |
 | **Honest results** | Each result says what was observed, how confident the check is, and what it does not prove. Every report lists what was not covered. |
-| **Version fingerprints** | Exchange build and support status, NetScaler firmware date, exposed management consoles and more, from safe read-only requests. |
+| **Version fingerprints** | Exchange build and support status, NetScaler firmware date, RouterOS release, exposed management consoles and more, from safe read-only requests. |
+| **Edge routers** | Cisco IOS XE and IOS, MikroTik RouterOS, Arista EOS, Juniper Junos, Catalyst SD-WAN Manager, Ubiquiti and DrayTek: exposed management, BGP that answers strangers, and the router flaws on the CISA exploited list, each with fix steps. |
 | **Daily definitions and fixes** | New threat definitions and mitigation steps arrive as two signed packs from UBX Cloud. No reinstall. |
 
 Exports go to `Documents\ContraScan\` as a ZIP: `report.json`, two CSVs, `summary.txt`, `fix-plan.md`, and `changes.txt` when there is an earlier scan to compare with.
@@ -56,6 +57,7 @@ Exports go to `Documents\ContraScan\` as a ZIP: `report.json`, two CSVs, `summar
 - **A scan from behind your own address is an inside view.** Routers answer their own public address differently from inside: admin or DNS ports can look open when the internet cannot reach them, and port forwards can look closed when it can. For the real picture, save the network (Advanced) and scan it from another connection, such as a phone hotspot.
 - **A local network scan is a different question.** It shows what devices on your network expose to each other, not what the internet can reach. A PC whose own firewall drops every connection looks empty. The address your PC happens to be on is not automatically yours to scan: a hotel, a customer site or an employer's network needs permission like any other.
 - **No reply is not closed.** A firewall that drops packets and a closed port look the same. The coverage section of every report says how much was not assessed.
+- **Routers rarely show their release before login.** A router result is a precondition or a checklist unless the router states its release, as RouterOS does on WebFig, FTP and Telnet. Devices are named only by what they say about themselves. See [docs/INTEL.md](docs/INTEL.md).
 - **Not covered yet:** UDP services (IPsec, SNMP, DNS), IPv6, name-based virtual hosts, anything that needs a login.
 
 ## Only scan what is yours

@@ -12,10 +12,13 @@ pub struct PortProfile {
 }
 
 /// Edge appliances, remote access, management planes and commonly abused services.
+/// 2026.12.2 adds what edge routers answer on: BGP (179), NETCONF over SSH (830), the
+/// MikroTik bandwidth test (2000), Cisco Smart Install (4786), TR-069 (7547), Winbox (8291)
+/// and the RouterOS API (8728, 8729).
 const RAPID_EDGE: &[u16] = &[
-    21, 22, 23, 25, 53, 80, 110, 143, 389, 443, 445, 465, 587, 636, 993, 995, 1194, 1433, 1521, 1723, 2049, 2082, 2083, 2087, 2375, 2376,
-    3128, 3306, 3389, 4433, 4443, 5432, 5900, 5985, 5986, 6180, 6379, 6443, 7443, 8000, 8006, 8008, 8080, 8081, 8443, 8888, 9000, 9090,
-    9200, 9392, 9401, 9443, 10000, 10443, 11211, 27017,
+    21, 22, 23, 25, 53, 80, 110, 143, 179, 389, 443, 445, 465, 587, 636, 830, 993, 995, 1194, 1433, 1521, 1723, 2000, 2049, 2082, 2083,
+    2087, 2375, 2376, 3128, 3306, 3389, 4433, 4443, 4786, 5432, 5900, 5985, 5986, 6180, 6379, 6443, 7443, 7547, 8000, 8006, 8008, 8080,
+    8081, 8291, 8443, 8728, 8729, 8888, 9000, 9090, 9200, 9392, 9401, 9443, 10000, 10443, 11211, 27017,
 ];
 
 /// Wider TCP set for comprehensive sweeps.
@@ -38,9 +41,9 @@ const LOCAL_NETWORK: &[u16] = &[
 pub const PROFILES: &[PortProfile] = &[
     PortProfile {
         id: "rapid-edge",
-        version: "2026.12.1",
+        version: "2026.12.2",
         name: "Rapid Edge",
-        description: "Edge/VPN appliances, remote access, management planes, exposed databases and Veeam (6180, 9392, 9401).",
+        description: "Edge/VPN appliances, edge routers, remote access, management planes, exposed databases and Veeam (6180, 9392, 9401).",
         ports: RAPID_EDGE,
     },
     PortProfile {
