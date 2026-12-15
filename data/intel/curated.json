@@ -1,0 +1,1354 @@
+{
+ "schema": 1,
+ "publisher": "UBX Cloud",
+ "hot_window_days": 180,
+ "cta": {
+  "headline": "Need help with these findings?",
+  "body": "UBX Cloud's response team can patch, rotate keys and re-scan to confirm the fix, often the same day.",
+  "button": "Engage UBX",
+  "url": "https://ubxcloud.com",
+  "email": "support@ubxcares.com"
+ },
+ "rules": [
+  {
+   "id": "nemesiis",
+   "name": "NemesIIS: ASP.NET pre-auth remote code execution",
+   "aka": [
+    "NemesIIS"
+   ],
+   "cves": [
+    "CVE-2026-142748"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "Classic ASP.NET on .NET Framework 3.5 and 4.6.2-4.8.1 runs attacker code from one crafted request path (CVSS 9.8). Fixed in the 8 Dec 2026 updates; exploited since 9 Dec with public PoCs.",
+   "limitations": "Patch level is invisible from the network. The precondition (IIS serving classic ASP.NET) is what was observed; the host may already have the 8 Dec .NET Framework update.",
+   "remediation": "Install the 8 Dec 2026 .NET Framework and Windows updates and reboot; rotate the ASP.NET machineKey on every server in the farm; hunt for w3wp.exe spawning shells or vbc.exe since 9 Dec.",
+   "references": [
+    "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+   ],
+   "applies": [
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "microsoft-iis"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "any",
+       "op": "contains",
+       "value": "asp.net|aspnet|.aspx|aspxauth"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "medium",
+     "note": "IIS with classic ASP.NET indicators (X-Powered-By / X-AspNet-Version / ASP.NET cookies or .aspx paths): the NemesIIS precondition is exposed."
+    }
+   ],
+   "default": {
+    "outcome": "inconclusive",
+    "confidence": "low",
+    "note": "IIS observed, but no ASP.NET indicator on '/'. ASP.NET may still be enabled for other applications on this server."
+   }
+  },
+  {
+   "id": "iis-forms-bypass",
+   "name": "IIS access restriction bypass (Forms authentication) leading to RCE",
+   "aka": [],
+   "cves": [
+    "CVE-2026-105519"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "high",
+   "summary": "Unauthenticated bypass of configuration-based access rules in IIS applications that use ASP.NET Forms authentication (CVSS 8.1). Out-of-band fix 10 Dec 2026; exploited.",
+   "limitations": "Only the presence of Forms authentication on '/' can be observed. Protected endpoints elsewhere may also use it; patch level is not visible remotely.",
+   "remediation": "Install the 10 Dec 2026 out-of-band IIS/Windows update (it also covers IIS2Bleed) and reboot; review web.config <location>/<authorization> rules; check logs for long URLs with '/.../' segments or cookieless '(X(...))' tokens.",
+   "references": [
+    "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519",
+    "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+   ],
+   "applies": [
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "microsoft-iis"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "any",
+       "op": "contains",
+       "value": "aspxauth|aspxformsauth|returnurl=|login.aspx|logon.aspx"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "medium",
+     "note": "ASP.NET Forms authentication indicators (login redirect with ReturnUrl or .ASPXAUTH cookie): the CVE-2026-105519 precondition is exposed."
+    }
+   ],
+   "default": {
+    "outcome": "inconclusive",
+    "confidence": "low",
+    "note": "IIS observed; Forms authentication not seen on '/'. Applications on other paths may use it."
+   }
+  },
+  {
+   "id": "iis2bleed",
+   "name": "IIS2Bleed: HTTP.sys memory disclosure over HTTP/2 or HTTP/3",
+   "aka": [
+    "IIS2Bleed",
+    "iis2bleed"
+   ],
+   "cves": [
+    "CVE-2026-145705"
+   ],
+   "tier": "risky",
+   "exploited_in_wild": false,
+   "severity": "high",
+   "summary": "Multi-range requests over HTTP/2 or HTTP/3 make HTTP.sys read past a cached file and can leak web.config and the machineKey, which leads to code execution (CVSS 7.5, chained to RCE by researchers). Fixed 8 Dec 2026; scanning for it has been observed. HTTP/1.1 is not affected.",
+   "limitations": "ContraScan never sends range requests. HTTP/2 support is taken from TLS ALPN negotiation and HTTP/3 from the Alt-Svc header; patch level is not visible remotely.",
+   "remediation": "Install the 8 Dec (or 10 Dec cumulative) Windows update and reboot; then rotate every ASP.NET machineKey, because keys may already have leaked. Interim: disable HTTP/2 and HTTP/3 on the binding.",
+   "references": [
+    "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705",
+    "https://iis2bleed.com/"
+   ],
+   "applies": [
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "microsoft-iis|microsoft-httpapi"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "alpn",
+       "op": "equals",
+       "value": "h2"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "medium",
+     "note": "HTTP/2 negotiated via ALPN on this HTTP.sys endpoint: the IIS2Bleed precondition is reachable."
+    },
+    {
+     "when": [
+      {
+       "field": "alt_svc",
+       "op": "contains",
+       "value": "h3"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "medium",
+     "note": "HTTP/3 advertised via Alt-Svc on this HTTP.sys endpoint: the IIS2Bleed precondition is reachable."
+    },
+    {
+     "when": [
+      {
+       "field": "alpn",
+       "op": "equals",
+       "value": "http/1.1"
+      }
+     ],
+     "outcome": "not_applicable",
+     "confidence": "medium",
+     "note": "Server chose http/1.1 when offered h2, and no HTTP/3 was advertised: the precondition is not reachable on this endpoint."
+    },
+    {
+     "when": [
+      {
+       "field": "tls",
+       "op": "absent"
+      }
+     ],
+     "outcome": "not_applicable",
+     "confidence": "medium",
+     "note": "Plain-HTTP endpoint without HTTP/3 advertised; HTTP.sys serves HTTP/2 only over TLS. Check the HTTPS bindings on the same server."
+    }
+   ],
+   "default": {
+    "outcome": "inconclusive",
+    "confidence": "low",
+    "note": "HTTP.sys endpoint; HTTP/2 support could not be determined."
+   }
+  },
+  {
+   "id": "exchange-owa-xss",
+   "name": "Exchange OWA zero-day: script injection via crafted email",
+   "aka": [],
+   "cves": [
+    "CVE-2026-145693"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "A crafted email runs attacker script in a user's Outlook on the web session, letting the attacker read and send mail as that user (CVSS 9.3). Exploited; no security update yet, only Microsoft's mitigation.",
+   "limitations": "Whether Microsoft's mitigation (EEMS on SE, or EOMT -CVE CVE-2026-42897 on 2016/2019) is in place cannot be seen from the network.",
+   "remediation": "Confirm the mitigation for CVE-2026-145693 is applied (it is the CVE-2026-42897 rule: EEMS applies it on SE, run EOMT.ps1 -CVE \"CVE-2026-42897\" on 2016/2019); restrict OWA to VPN or NetScaler pre-authentication; install the SE security update when it ships.",
+   "references": [
+    "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693",
+    "https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588"
+   ],
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "x-owa-version|/owa/|microsoft exchange"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "fact:fp_owa_logon_status",
+       "op": "equals",
+       "value": "401|403|404"
+      }
+     ],
+     "outcome": "not_applicable",
+     "confidence": "medium",
+     "note": "Outlook on the web is blocked from this vantage point (sign-in page answered HTTP {fact:fp_owa_logon_status}), so the crafted-email attack cannot reach users from the internet. Internal or VPN users are still exposed."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_owa_logon_status",
+       "op": "equals",
+       "value": "200"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "high",
+     "note": "The Outlook on the web sign-in page is open to the internet (HTTP 200) and no security update exists yet."
+    }
+   ],
+   "default": {
+    "outcome": "potentially_affected",
+    "confidence": "low",
+    "note": "Exchange is reachable; whether Outlook on the web is open to the internet could not be confirmed."
+   }
+  },
+  {
+   "id": "exchange-eos",
+   "name": "Exchange Server out of support",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "Exchange 2016 and 2019 received their final security update in October 2026; every later Exchange flaw, including CVE-2026-145693, stays open on them for good.",
+   "limitations": "The build comes from the X-OWA-Version header the server reports; a proxy that rewrites it would hide the real build.",
+   "remediation": "Plan the move to Exchange Server SE: in place from 2019 CU14/CU15 (CU15 can go straight to SE CU1, which needs the new SE product key), or a migration to new SE servers from 2016 and 2019 before CU14. Until then, keep OWA and ECP off the internet.",
+   "references": [
+    "https://techcommunity.microsoft.com/blog/exchange/announcing-period-2-exchange-20162019-extended-security-update-esu-program/4511603",
+    "https://learn.microsoft.com/en-us/exchange/new-features/build-numbers-and-release-dates"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "fact:support_status",
+     "op": "contains",
+     "value": "end of support"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "Server {fact:fp_exchange_server} reports build {version}: {fact:version_label}, {fact:support_status}."
+   }
+  },
+  {
+   "id": "exchange-ecp-exposed",
+   "name": "Exchange admin center reachable from the internet",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "ECP is the Exchange management plane; CISA BOD 23-02 treats internet-reachable management interfaces as findings to remove or put behind a separate access point.",
+   "limitations": "Reachability is judged from status codes only; an identity provider in front of ECP shows as a redirect to that provider.",
+   "remediation": "Block /ecp from the internet (NetScaler responder policy or IIS IP restriction) and reach it over the management VPN.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "fact:fp_ecp_status",
+     "op": "present",
+     "value": ""
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "fact:fp_ecp_location",
+       "op": "contains",
+       "value": "/owa/auth/logon.aspx"
+      },
+      {
+       "field": "fact:fp_owa_logon_status",
+       "op": "equals",
+       "value": "401|403|404"
+      }
+     ],
+     "outcome": "not_applicable",
+     "confidence": "medium",
+     "note": "ECP redirects to the Outlook on the web sign-in, which answered HTTP {fact:fp_owa_logon_status}: blocked from this vantage point."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_ecp_status",
+       "op": "equals",
+       "value": "401|403|404"
+      }
+     ],
+     "outcome": "not_applicable",
+     "confidence": "medium",
+     "note": "ECP answered HTTP {fact:fp_ecp_status}: blocked from this vantage point."
+    }
+   ],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "medium",
+    "note": "ECP answered HTTP {fact:fp_ecp_status} (redirect: {fact:fp_ecp_location}) from the internet."
+   }
+  },
+  {
+   "id": "netscaler-2026-rce",
+   "name": "NetScaler Gateway 2026 exploited flaws (pre-auth RCE, auth bypass)",
+   "aka": [],
+   "cves": [
+    "CVE-2026-88771",
+    "CVE-2026-88772",
+    "CVE-2026-19490",
+    "CVE-2026-88779"
+   ],
+   "tier": "hot",
+   "exploited_in_wild": true,
+   "severity": "critical",
+   "summary": "Unauthenticated code execution exploited as a zero day since August 21, 2026 (KEV September 27), an authentication bypass (KEV September 9) and a DoS (KEV October 4). Patching does not remove web shells already planted.",
+   "limitations": "The build date comes from the gzip header of a static Gateway file; it shows when the firmware was built, not which branch. A FIPS/NDcPP build or a custom file can mislead it. On nFactor (LogonPoint) gateways the date comes from a portal file's Last-Modified header instead, which a custom theme or a file copy could change.",
+   "remediation": "Upgrade to 14.1-73.41 or 13.1-64.28 or later (13.1-37.282 for FIPS/NDcPP); 12.1 and 13.0 are end of life. After upgrading, kill sessions and hunt for persistence (unexpected .deb files under /vpn/scripts/linux/, /var/netscaler/logon/LogonPoint/custom/.ctxs.receiver, Alias lines in httpd.conf).",
+   "references": [
+    "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "https://github.com/fox-it/citrix-netscaler-triage"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    }
+   ],
+   "branches": [
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_build_date",
+       "op": "version_lt",
+       "value": "2026-08-21"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "high",
+     "note": "Firmware built {fact:fp_netscaler_build_date}, before exploitation of CVE-2026-88771/88772 began (August 21, 2026), so it cannot contain the fix."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_build_date",
+       "op": "version_lt",
+       "value": "2026-10-04"
+      }
+     ],
+     "outcome": "inconclusive",
+     "confidence": "medium",
+     "note": "Firmware built {fact:fp_netscaler_build_date}, inside the fix window; confirm the build is 14.1-73.41 / 13.1-64.28 or later."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_build_date",
+       "op": "present",
+       "value": ""
+      }
+     ],
+     "outcome": "no_finding_for_completed_checks",
+     "confidence": "low",
+     "note": "Firmware built {fact:fp_netscaler_build_date}, after the October 2026 fixes; still confirm the build number and check for persistence."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_asset_date",
+       "op": "version_lt",
+       "value": "2026-08-21"
+      }
+     ],
+     "outcome": "potentially_affected",
+     "confidence": "medium",
+     "note": "Sign-in portal files date from {fact:fp_netscaler_asset_date}, before exploitation of CVE-2026-88771/88772 began (August 21, 2026); the firmware almost certainly lacks the fix."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_asset_date",
+       "op": "version_lt",
+       "value": "2026-10-04"
+      }
+     ],
+     "outcome": "inconclusive",
+     "confidence": "low",
+     "note": "Sign-in portal files date from {fact:fp_netscaler_asset_date}, inside the fix window; confirm the build is 14.1-73.41 / 13.1-64.28 or later."
+    },
+    {
+     "when": [
+      {
+       "field": "fact:fp_netscaler_asset_date",
+       "op": "present",
+       "value": ""
+      }
+     ],
+     "outcome": "no_finding_for_completed_checks",
+     "confidence": "low",
+     "note": "Sign-in portal files date from {fact:fp_netscaler_asset_date}, after the October 2026 fixes; still confirm the build number and check for persistence."
+    }
+   ],
+   "default": {
+    "outcome": "inconclusive",
+    "confidence": "low",
+    "note": "NetScaler Gateway reachable; the firmware build date could not be read."
+   }
+  },
+  {
+   "id": "netscaler-mgmt-exposed",
+   "name": "NetScaler management GUI reachable from the internet",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "The NetScaler management GUI is a management interface (CISA BOD 23-02); most NetScaler mass-exploitation started on exposed management or Gateway interfaces.",
+   "limitations": "Detected by a static file only the management GUI serves.",
+   "remediation": "Serve management only on an internal NSIP reached over the management VPN; remove the management service from internet-facing SNIPs.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    },
+    {
+     "field": "fact:fp_netscaler_mgmt_status",
+     "op": "equals",
+     "value": "200"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The management GUI stylesheet answered HTTP 200 from the internet."
+   }
+  },
+  {
+   "id": "jweb-exposed",
+   "name": "Juniper J-Web management reachable from the internet",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "high",
+   "summary": "J-Web is the Junos management GUI; its 2023 pre-auth chain (CVE-2023-36844 to 36851) is on CISA KEV and later J-Web flaws keep appearing. The exact Junos release is not shown before login.",
+   "limitations": "Identified by the J-Web login page title; the release and patch level cannot be read without logging in.",
+   "remediation": "Disable J-Web on untrust interfaces (set system services web-management ... interface to management only) or restrict it to trusted hosts, then re-scan to confirm 80/443 no longer serve J-Web.",
+   "references": [
+    "https://www.cisa.gov/news-events/directives/bod-23-02-mitigating-risk-internet-exposed-management-interfaces"
+   ],
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "j-web"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "high",
+    "note": "The J-Web login page ({fact:fp_title}) is reachable from the internet."
+   }
+  },
+  {
+   "id": "openvpn-admin-exposed",
+   "name": "OpenVPN Access Server admin UI reachable from the internet",
+   "aka": [],
+   "cves": [],
+   "tier": "risky",
+   "severity": "medium",
+   "summary": "No OpenVPN product is on CISA KEV, but an internet-reachable admin UI is a management interface (BOD 23-02) and a brute-force target. The version is not shown before login.",
+   "limitations": "Only reachability is checked.",
+   "remediation": "Restrict /admin to the management network or VPN, and require MFA for admin accounts.",
+   "references": [
+    "https://openvpn.net/security-advisories/"
+   ],
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "openvpn"
+    },
+    {
+     "field": "fact:fp_openvpn_admin_status",
+     "op": "equals",
+     "value": "200|301|302"
+    }
+   ],
+   "branches": [],
+   "default": {
+    "outcome": "verified_finding",
+    "confidence": "medium",
+    "note": "/admin/ answered HTTP {fact:fp_openvpn_admin_status} from the internet."
+   }
+  }
+ ],
+ "families": [
+  {
+   "id": "iis",
+   "name": "Microsoft IIS / HTTP.sys",
+   "applies": [
+    {
+     "field": "server",
+     "op": "contains",
+     "value": "microsoft-iis|microsoft-httpapi"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Internet Information Services",
+      "IIS"
+     ]
+    },
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Windows"
+     ],
+     "text": [
+      "Internet Information Services",
+      " IIS",
+      "HTTP.sys",
+      "HTTP Protocol Stack"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aspnet",
+   "name": "Microsoft ASP.NET / .NET Framework",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "asp.net|aspnet"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      ".NET Framework",
+      "ASP.NET"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "exchange",
+   "name": "Microsoft Exchange Server",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "x-owa-version|/owa/|microsoft exchange"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Exchange Server"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sharepoint",
+   "name": "Microsoft SharePoint",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "microsoftsharepointteamservices|sharepoint"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "SharePoint"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fortinet",
+   "name": "Fortinet FortiOS / FortiProxy",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "fortinet"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Fortinet",
+     "product": [
+      "FortiOS",
+      "FortiProxy",
+      "FortiGate"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "netscaler",
+   "name": "Citrix NetScaler ADC / Gateway",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Citrix",
+     "product": [
+      "ADC",
+      "Gateway",
+      "NetScaler"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ivanti",
+   "name": "Ivanti Connect Secure / Policy Secure",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "ivanti|pulse"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Ivanti",
+     "product": [
+      "Connect Secure",
+      "Policy Secure",
+      "Pulse"
+     ]
+    },
+    {
+     "vendor": "Pulse Secure",
+     "product": []
+    }
+   ]
+  },
+  {
+   "id": "paloalto",
+   "name": "Palo Alto Networks PAN-OS / GlobalProtect",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "palo alto"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Palo Alto Networks",
+     "product": [
+      "PAN-OS"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sonicwall",
+   "name": "SonicWall",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "sonicwall"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "SonicWall",
+     "product": [
+      "SonicOS",
+      "SMA",
+      "SSLVPN",
+      "SSL VPN"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cisco-asa",
+   "name": "Cisco ASA / Secure Firewall",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "cisco asa"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Cisco",
+     "product": [
+      "Adaptive Security Appliance",
+      "Firepower",
+      "Secure Firewall"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vmware",
+   "name": "VMware vCenter / ESXi",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "vmware"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "VMware",
+     "product": [
+      "vCenter",
+      "ESXi",
+      "Cloud Foundation"
+     ]
+    },
+    {
+     "vendor": "Broadcom",
+     "product": [
+      "vCenter",
+      "ESXi",
+      "Cloud Foundation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "veeam",
+   "name": "Veeam",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "veeam"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Veeam",
+     "product": []
+    }
+   ]
+  },
+  {
+   "id": "openssh",
+   "name": "OpenSSH",
+   "applies": [
+    {
+     "field": "product",
+     "op": "equals",
+     "value": "openssh"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "OpenBSD",
+     "product": [
+      "OpenSSH"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rdp",
+   "name": "Microsoft Remote Desktop",
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "rdp"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Remote Desktop"
+     ]
+    },
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Windows"
+     ],
+     "text": [
+      "Remote Desktop"
+     ]
+    }
+   ],
+   "note": "Some Remote Desktop KEV entries are client-side or local privilege escalation."
+  },
+  {
+   "id": "smb",
+   "name": "Microsoft Windows SMB",
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "smb"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Microsoft",
+     "product": [
+      "Windows"
+     ],
+     "text": [
+      "SMB",
+      "Server Message Block"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "redis",
+   "name": "Redis",
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "redis"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Redis",
+     "product": []
+    }
+   ]
+  },
+  {
+   "id": "elastic",
+   "name": "Elasticsearch",
+   "applies": [
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "elasticsearch"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Elastic",
+     "product": []
+    },
+    {
+     "vendor": "Elasticsearch",
+     "product": []
+    }
+   ]
+  },
+  {
+   "id": "juniper",
+   "name": "Juniper Junos / SRX",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "juniper|j-web|junos"
+    }
+   ],
+   "kev": [
+    {
+     "vendor": "Juniper",
+     "product": [
+      "Junos"
+     ]
+    }
+   ],
+   "note": "Junos release is not visible before login: treat as a checklist."
+  }
+ ],
+ "kev": [],
+ "probes": [
+  {
+   "id": "exchange-ews",
+   "name": "Exchange build and front-end server name (EWS)",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "microsoft-iis|microsoft-httpapi|x-owa-version|/owa/|exchange"
+    }
+   ],
+   "method": "GET",
+   "path": "/EWS/Exchange.asmx",
+   "extract": [
+    {
+     "from": "header:x-owa-version",
+     "regex": "^(1[45]\\.\\d+\\.\\d+\\.\\d+)$",
+     "fact": "fp_exchange_build",
+     "set": "version"
+    },
+    {
+     "from": "header:x-feserver",
+     "fact": "fp_exchange_server"
+    }
+   ],
+   "product": "Microsoft Exchange",
+   "safety": "Unauthenticated GET; Exchange answers 401 with X-OWA-Version and X-FEServer before any credential exchange. No NTLM or Negotiate handshake is attempted.",
+   "references": [
+    "https://learn.microsoft.com/en-us/exchange/new-features/build-numbers-and-release-dates"
+   ]
+  },
+  {
+   "id": "exchange-owa",
+   "name": "Outlook on the web sign-in reachability",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    }
+   ],
+   "method": "GET",
+   "path": "/owa/auth/logon.aspx",
+   "extract": [
+    {
+     "from": "status",
+     "fact": "fp_owa_logon_status"
+    },
+    {
+     "from": "body",
+     "regex": "/owa/(?:auth/)?(1[45]\\.\\d+\\.\\d+(?:\\.\\d+)?)/",
+     "fact": "fp_owa_static_build"
+    }
+   ],
+   "safety": "GET of the public sign-in page; no form is submitted."
+  },
+  {
+   "id": "exchange-ecp",
+   "name": "Exchange admin center (ECP) reachability",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    }
+   ],
+   "method": "GET",
+   "path": "/ecp/",
+   "extract": [
+    {
+     "from": "status",
+     "fact": "fp_ecp_status"
+    },
+    {
+     "from": "header:location",
+     "fact": "fp_ecp_location"
+    }
+   ],
+   "safety": "GET without credentials; only the status and redirect target are recorded."
+  },
+  {
+   "id": "netscaler-build",
+   "name": "NetScaler firmware build date",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    }
+   ],
+   "method": "GET",
+   "path": "/vpn/js/rdx/core/lang/rdx_en.json.gz",
+   "extract": [
+    {
+     "from": "body_gzip_mtime",
+     "fact": "fp_netscaler_build_date"
+    }
+   ],
+   "safety": "GET of a static language file served to every Gateway visitor; the gzip header carries the firmware build time (Fox-IT/NCC Group method). No session or memory-disclosure request is made.",
+   "references": [
+    "https://github.com/fox-it/citrix-netscaler-triage"
+   ]
+  },
+  {
+   "id": "netscaler-logonpoint",
+   "name": "NetScaler firmware date from the nFactor LogonPoint portal",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    },
+    {
+     "field": "fact:fp_netscaler_build_date",
+     "op": "absent",
+     "value": ""
+    }
+   ],
+   "method": "GET",
+   "path": "/logon/LogonPoint/init.js",
+   "extract": [
+    {
+     "from": "header_date:last-modified",
+     "fact": "fp_netscaler_asset_date"
+    }
+   ],
+   "safety": "GET of a small static script (about 6 KB) that every visitor of the nFactor sign-in page loads; only its Last-Modified date is kept. NetScaler redirects HEAD for this path, so GET is required. Used when the classic portal file is not served."
+  },
+  {
+   "id": "netscaler-mgmt",
+   "name": "NetScaler management GUI exposure",
+   "applies": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "netscaler"
+    }
+   ],
+   "method": "GET",
+   "path": "/admin_ui/common/css/ns/ui.css",
+   "extract": [
+    {
+     "from": "status",
+     "fact": "fp_netscaler_mgmt_status"
+    }
+   ],
+   "safety": "GET of a static stylesheet that only the management GUI (NSIP/SNIP management) serves."
+  },
+  {
+   "id": "http-title",
+   "name": "Page title for unidentified web services",
+   "applies": [
+    {
+     "field": "product",
+     "op": "absent",
+     "value": ""
+    },
+    {
+     "field": "service",
+     "op": "equals",
+     "value": "http|https"
+    }
+   ],
+   "method": "GET",
+   "path": "/",
+   "extract": [
+    {
+     "from": "body",
+     "regex": "(?is)<title[^>]*>\\s*([^<]{1,100}?)\\s*</title>",
+     "fact": "fp_title"
+    },
+    {
+     "from": "body",
+     "regex": "(Juniper Web Device Manager)",
+     "fact": "fp_jweb"
+    },
+    {
+     "from": "body",
+     "regex": "(OpenVPN Access Server|OpenVPN Inc\\.|openvpn-as)",
+     "fact": "fp_openvpn_as"
+    }
+   ],
+   "products": [
+    {
+     "fact": "fp_jweb",
+     "product": "Juniper J-Web (Junos / SRX)"
+    },
+    {
+     "fact": "fp_openvpn_as",
+     "product": "OpenVPN Access Server"
+    }
+   ],
+   "safety": "GET / on services the passive pass could not name; the title and two product markers are kept, nothing else."
+  },
+  {
+   "id": "openvpn-admin",
+   "name": "OpenVPN Access Server admin UI reachability",
+   "applies": [
+    {
+     "field": "any",
+     "op": "contains",
+     "value": "openvpn"
+    }
+   ],
+   "method": "GET",
+   "path": "/admin/",
+   "extract": [
+    {
+     "from": "status",
+     "fact": "fp_openvpn_admin_status"
+    }
+   ],
+   "safety": "GET of the admin login page without credentials; only the status is recorded."
+  }
+ ],
+ "version_labels": [
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.2.2562"
+    }
+   ],
+   "label": "Exchange Server SE",
+   "support": "supported"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.2.1748.55"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.2.2562"
+    }
+   ],
+   "label": "Exchange 2019 CU15 (final October 2026 update)",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.2.1748"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.2.1748.55"
+    }
+   ],
+   "label": "Exchange 2019 CU15 (behind the final 15.2.1748.55)",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.2.1544"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.2.1748"
+    }
+   ],
+   "label": "Exchange 2019 CU14",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.2"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.2.1544"
+    }
+   ],
+   "label": "Exchange 2019 before CU14 (no in place path to SE)",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.1.2507.77"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.2"
+    }
+   ],
+   "label": "Exchange 2016 CU23 (final October 2026 update)",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.1.2507"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.1.2507.77"
+    }
+   ],
+   "label": "Exchange 2016 CU23 (behind the final 15.1.2507.77)",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.1"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.1.2507"
+    }
+   ],
+   "label": "Exchange 2016 before CU23",
+   "support": "end of support: no security updates after October 2026"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "15.0"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15.1"
+    }
+   ],
+   "label": "Exchange 2013",
+   "support": "end of support since April 2023"
+  },
+  {
+   "when": [
+    {
+     "field": "product",
+     "op": "contains",
+     "value": "exchange"
+    },
+    {
+     "field": "version",
+     "op": "version_ge",
+     "value": "14"
+    },
+    {
+     "field": "version",
+     "op": "version_lt",
+     "value": "15"
+    }
+   ],
+   "label": "Exchange 2010",
+   "support": "end of support since October 2020"
+  }
+ ]
+}

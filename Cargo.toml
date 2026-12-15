@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/contrascan-core", "crates/contrascan-cli", "crates/contrascan-gui"]
+
+[workspace.package]
+version = "0.6.0"
+edition = "2021"
+rust-version = "1.80"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+contrascan-core = { path = "crates/contrascan-core" }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
+tokio-util = "0.7"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = 3

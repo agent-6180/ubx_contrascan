@@ -1,0 +1,10 @@
+# Ed25519 public keys trusted to sign ContraScan intel packs (definitions and
+# mitigations). Compiled into the binary. One per line: <key_id> <base64 public key>
+#
+# The secret keys never go in this repository.
+#
+# Signs the daily feed at https://ubxcloud.com/contrascan/feed/v1
+ubx-intel-2026 oGJmcFabzTITrxk+UkfGIKUK086oYXXCWKTFp9+j3Cw=
+# Recovery key, kept offline. Lets UBX Cloud keep publishing to existing
+# installs if the feed key ever has to be replaced.
+ubx-intel-recovery-2026 v4HrlenZCUCjYRBsafF7KiX47AwzNHFVwlx5Y6mVrO0=

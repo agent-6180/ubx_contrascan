@@ -1,0 +1,10 @@
+# ContraScan authorized scope (example)
+# One IPv4 address, CIDR or range per line. '#' starts a comment.
+# Used by:  contrascan-cli scan --scope-file <this file> ...
+# Public targets outside this file are refused by the engine.
+#
+# An ASN lookup (contrascan-cli asn AS64500) proposes ranges. It is not
+# authorization: confirm each range is yours before listing it here.
+#
+# 198.51.100.0/24
+# 203.0.113.16-203.0.113.31

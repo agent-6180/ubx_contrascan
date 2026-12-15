@@ -1,0 +1,23 @@
+UBX ContraScan
+Copyright 2026 UBX Cloud
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Trademarks and artwork
+----------------------
+"UBX", "UBX Cloud", "ContraScan", the ContraScan logo and the character artwork
+in assets/branding and crates/contrascan-gui/assets are trademarks and
+copyrighted works of UBX Cloud. They are included so the official build can be
+reproduced. The Apache License does not grant permission to use them (section
+6). If you distribute a modified version, replace the names and the artwork.
+
+Threat intelligence
+-------------------
+The bundled intel pack includes entries derived from the CISA Known Exploited
+Vulnerabilities catalog (https://www.cisa.gov/known-exploited-vulnerabilities-catalog),
+a work of the United States Government.
+
+Third party software
+--------------------
+ContraScan is built from open source Rust crates, each under its own license
+(mostly MIT or Apache 2.0). Cargo.lock lists the exact versions.

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "name": "Example MSP",
+  "presets": [
+    {
+      "label": "Example MSP - AS64500",
+      "asn": 64500,
+      "holder": "EXAMPLE-AS - Example MSP",
+      "prefixes": ["198.51.100.0/24", "203.0.113.0/24"],
+      "source": "RIPEstat announced-prefixes (saved snapshot)",
+      "source_url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500",
+      "retrieved_at": "2026-12-12T19:28:17Z"
+    },
+    {
+      "label": "Branch offices",
+      "prefixes": ["192.0.2.0/28", "192.0.2.64-192.0.2.71"]
+    }
+  ],
+  "ticketing": {
+    "freshservice": {
+      "domain": "example.freshservice.com",
+      "requester_email": "soc@example.com",
+      "group_id": 4242,
+      "group_name": "SOC Team",
+      "department_id": 77,
+      "department_name": "Internal IT",
+      "source": 2
+    },
+    "fallback": {
+      "helpdesk_to": "helpdesk@example.com",
+      "from_email": "contrascan@example.com"
+    }
+  },
+  "max_addresses": 131072
+}

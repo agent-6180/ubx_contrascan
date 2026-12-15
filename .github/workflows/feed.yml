@@ -1,0 +1,77 @@
+name: feed-source
+
+# Rebuilds the definition and mitigation packs from the CISA KEV catalog and the
+# curated files on main, and publishes them UNSIGNED on the feed-src branch.
+# UBX Cloud's publisher picks them up, checks them, signs them and serves them
+# at https://ubxcloud.com/contrascan/feed/v1. No secret is used here: the
+# signing key never leaves UBX Cloud, and an unsigned pack is ignored by every
+# client.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "data/intel/curated.json"
+      - "data/intel/mitigations.curated.json"
+      - ".github/workflows/feed.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feed-source
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Download CISA KEV
+        run: |
+          curl -fsSL --retry 3 -o kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+          jq -r '"KEV catalog " + .catalogVersion + " (" + (.count|tostring) + " entries)"' kev.json
+      - name: Build packs
+        run: |
+          mkdir -p out
+          cargo run -q --locked -p contrascan-cli -- intel build --kev kev.json \
+            --out out/definitions.json --mitigations-out out/mitigations.json
+      - name: Keep the previous pack when only its stamp changed
+        run: |
+          # A pack whose content is unchanged keeps its old sequence, so clients do not download it again.
+          strip='del(.pack_version, .sequence, .generated_at)'
+          changed=false
+          git fetch -q origin feed-src 2>/dev/null && have=true || have=false
+          for f in definitions.json mitigations.json; do
+            if $have && git show "FETCH_HEAD:$f" > "prev-$f" 2>/dev/null \
+               && [ "$(jq -S "$strip" "prev-$f")" = "$(jq -S "$strip" "out/$f")" ]; then
+              cp "prev-$f" "out/$f"
+              echo "$f: unchanged"
+            else
+              changed=true
+              echo "$f: new content, $(jq -r '.pack_version' "out/$f")"
+            fi
+          done
+          echo "CHANGED=$changed" >> "$GITHUB_ENV"
+      - name: Publish to feed-src
+        if: env.CHANGED == 'true'
+        run: |
+          tmp=$(mktemp -d)
+          cp out/definitions.json out/mitigations.json "$tmp/"
+          cat > "$tmp/README.md" <<'TXT'
+          Unsigned ContraScan packs, rebuilt daily from the CISA KEV catalog and the curated files on main.
+          Clients never read this branch. They use the signed feed at https://ubxcloud.com/contrascan/feed/v1
+          TXT
+          git checkout -q --orphan feed-src-next
+          git rm -rfq --cached . >/dev/null
+          git clean -fdxq
+          cp "$tmp"/* .
+          git config user.name "contrascan-feed-bot"
+          git config user.email "contrascan-feed-bot@users.noreply.github.com"
+          git add definitions.json mitigations.json README.md
+          git commit -q -m "feed-src: definitions $(jq -r .pack_version definitions.json), mitigations $(jq -r .pack_version mitigations.json)"
+          git push -f origin HEAD:feed-src

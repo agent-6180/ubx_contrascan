@@ -1,0 +1,43 @@
+[package]
+name = "contrascan-core"
+description = "UBX ContraScan scanning engine: scope enforcement, async TCP discovery, identification, detectors, exports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["lab", "online"]
+# Local fixture services on 127.0.0.1 used by `contrascan-cli lab`, the GUI demo and tests.
+lab = ["dep:rcgen"]
+# Outbound control-plane calls: RIPEstat ASN lookups, Freshservice API, Brevo API,
+# SMTP relay fallback. Scanning itself never needs this. Bundled ASN snapshots
+# are always available.
+online = ["dep:ureq", "dep:rustls-native-certs", "dep:webpki-roots", "dep:lettre"]
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "logging", "tls12"] }
+x509-parser = "0.16"
+uuid = { version = "1", features = ["v4", "serde"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+base64 = "0.22"
+sha2 = "0.10"
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-case"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"], optional = true }
+ureq = { version = "2", default-features = false, features = ["tls", "json"], optional = true }
+rustls-native-certs = { version = "0.8", optional = true }
+webpki-roots = { version = "0.26", optional = true }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "hostname", "rustls", "ring", "rustls-native-certs"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"

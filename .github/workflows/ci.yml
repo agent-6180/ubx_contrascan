@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**/*.md", "docs/**"]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  windows:
+    # Primary target. Tests use the loopback fixture lab only: no external traffic.
+    runs-on: windows-latest
+    permissions:
+      contents: write # release step on v* tags
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Build release
+        run: cargo build --release --locked -p contrascan-cli -p contrascan-gui
+      - name: Smoke test (CLI lab scan, loopback only)
+        shell: pwsh
+        run: |
+          .\target\release\contrascan-cli.exe lab --out dist-smoke
+          # exit 2 = completed with high/critical findings, which the lab is built to produce
+          if ($LASTEXITCODE -ne 2) { throw "unexpected exit code $LASTEXITCODE" }
+          .\target\release\contrascan-cli.exe --version
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $dir = "dist\UBX-ContraScan-$v-win-x64"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item target\release\ContraScan.exe, target\release\contrascan-cli.exe $dir
+          Copy-Item README.md, CHANGELOG.md, LICENSE, NOTICE $dir
+          Get-FileHash "$dir\*.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$dir\SHA256SUMS.txt"
+          Compress-Archive -Path "$dir\*" -DestinationPath "dist\UBX-ContraScan-$v-win-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UBX-ContraScan-win-x64
+          path: dist/*.zip
+      - name: Attach to the release
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test core and CLI
+        run: cargo test --locked -p contrascan-core -p contrascan-cli

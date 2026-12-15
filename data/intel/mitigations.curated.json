@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "publisher": "UBX Cloud",
+  "mitigations": [
+    {
+      "check_id": "UBX-INTEL-NEMESIIS",
+      "cves": ["CVE-2026-142748"],
+      "fix": [
+        "Install the 8 Dec 2026 .NET Framework and Windows updates and reboot.",
+        "Rotate the ASP.NET machineKey on every server in the farm."
+      ],
+      "after": ["Hunt for w3wp.exe spawning shells or vbc.exe since 9 Dec."],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-IIS-FORMS-BYPASS",
+      "cves": ["CVE-2026-105519"],
+      "fix": [
+        "Install the 10 Dec 2026 out-of-band IIS/Windows update (it also covers IIS2Bleed) and reboot.",
+        "Review web.config <location> and <authorization> rules."
+      ],
+      "after": ["Check logs for long URLs with '/.../' segments or cookieless '(X(...))' tokens."],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-IIS2BLEED",
+      "cves": ["CVE-2026-145705"],
+      "fix": [
+        "Install the 8 Dec (or 10 Dec cumulative) Windows update and reboot.",
+        "Rotate every ASP.NET machineKey, because keys may already have leaked."
+      ],
+      "interim": ["Disable HTTP/2 and HTTP/3 on the binding."],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-EXCHANGE-OWA-XSS",
+      "cves": ["CVE-2026-145693"],
+      "fix": ["Install the Exchange SE security update when it ships."],
+      "interim": [
+        "Confirm the mitigation for CVE-2026-145693 is applied. It is the CVE-2026-42897 rule: EEMS applies it on SE; on 2016 and 2019 run EOMT.ps1 -CVE \"CVE-2026-42897\".",
+        "Restrict OWA to VPN or NetScaler pre-authentication."
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-EXCHANGE-EOS",
+      "fix": [
+        "Plan the move to Exchange Server SE: in place from 2019 CU14 or CU15 (CU15 can go straight to SE CU1, which needs the new SE product key), or a migration to new SE servers from 2016 and from 2019 before CU14."
+      ],
+      "interim": ["Keep OWA and ECP off the internet."],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-EXCHANGE-ECP-EXPOSED",
+      "fix": ["Block /ecp from the internet (NetScaler responder policy or IIS IP restriction) and reach it over the management VPN."],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-NETSCALER-2026-RCE",
+      "cves": ["CVE-2026-88771", "CVE-2026-88772", "CVE-2026-19490", "CVE-2026-88779"],
+      "fix": ["Upgrade to 14.1-73.41 or 13.1-64.28 or later (13.1-37.282 for FIPS/NDcPP). 12.1 and 13.0 are end of life."],
+      "after": [
+        "Kill active sessions.",
+        "Hunt for persistence: unexpected .deb files under /vpn/scripts/linux/, /var/netscaler/logon/LogonPoint/custom/.ctxs.receiver, and Alias lines in httpd.conf."
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-NETSCALER-MGMT-EXPOSED",
+      "fix": [
+        "Serve management only on an internal NSIP reached over the management VPN.",
+        "Remove the management service from internet-facing SNIPs."
+      ],
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-JWEB-EXPOSED",
+      "fix": ["Disable J-Web on untrust interfaces (set system services web-management ... interface to management only) or restrict it to trusted hosts."],
+      "verify": "Scan again and confirm ports 80 and 443 no longer serve J-Web.",
+      "updated": "2026-12-15"
+    },
+    {
+      "check_id": "UBX-INTEL-OPENVPN-ADMIN-EXPOSED",
+      "fix": ["Restrict /admin to the management network or VPN.", "Require MFA for admin accounts."],
+      "updated": "2026-12-15"
+    }
+  ]
+}

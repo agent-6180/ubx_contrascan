@@ -1,0 +1,12 @@
+{
+  "handle": "NET-198-18-0-0-1",
+  "startAddress": "198.18.0.0/15",
+  "endAddress": "198.19.255.255",
+  "ipVersion": "v4",
+  "name": "BIG-ISP-RESIDENTIAL",
+  "type": "ALLOCATED PA",
+  "entities": [
+    {"handle": "TECH1", "roles": ["technical"], "vcardArray": ["vcard", [["fn", {}, "text", "NOC"]]]}
+  ],
+  "objectClassName": "ip network"
+}

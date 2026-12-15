@@ -1,0 +1,1095 @@
+{
+  "schema_version": "1.1",
+  "job": {
+    "job_id": "cs-b1fec5b2b56f4a6a9f9306edfb067b14",
+    "schema_version": "1.1",
+    "engine_version": "0.4.1",
+    "detector_pack": "ubx-core@2026.12.1",
+    "started_at": "2026-12-13T03:04:21.230822722Z",
+    "label": "fixture-lab",
+    "targets": [
+      "127.0.0.1"
+    ],
+    "exclusions": [],
+    "address_count": "1",
+    "port_profile": "fixture-lab",
+    "ports": [
+      35289,
+      35617,
+      35789,
+      36463,
+      39609,
+      40337,
+      40983,
+      41203,
+      43071,
+      44641,
+      45605
+    ],
+    "total_probes": "11",
+    "settings": {
+      "profile": "fast",
+      "concurrency": 1024,
+      "per_host_concurrency": 32,
+      "rate_limit_pps": 0,
+      "connect_timeout_ms": 1200,
+      "identify_timeout_ms": 4000,
+      "banner_wait_ms": 900,
+      "identify_services": true
+    },
+    "authorization": [
+      "non-public address space (implicit)"
+    ],
+    "intel_pack": "2026.12.12.2351"
+  },
+  "summary": {
+    "job_id": "cs-b1fec5b2b56f4a6a9f9306edfb067b14",
+    "state": "completed",
+    "started_at": "2026-12-13T03:04:21.230822722Z",
+    "finished_at": "2026-12-13T03:04:22.148783781Z",
+    "duration_ms": 917,
+    "progress": {
+      "completed": "11",
+      "total": "11",
+      "open": "10",
+      "closed": "1",
+      "filtered": "0",
+      "errors": "0",
+      "hosts_responding": 1,
+      "rate_pps": 11.986207458002214,
+      "elapsed_ms": 917,
+      "in_flight": 0
+    },
+    "coverage": {
+      "probes_planned": "11",
+      "probes_completed": "11",
+      "probes_not_sent": "0",
+      "filtered_or_timed_out": "0",
+      "errors": "0",
+      "services_open": 10,
+      "services_identified": 10,
+      "services_unidentified": 0,
+      "identification_incomplete": 0,
+      "assessments_by_outcome": {
+        "exposedservice": 16,
+        "inconclusive": 2,
+        "nofindingforcompletedchecks": 1,
+        "notapplicable": 1,
+        "notassessed": 2,
+        "potentiallyaffected": 5,
+        "verifiedfinding": 2
+      },
+      "discovery_complete": true,
+      "gaps": [
+        "2 identified edge products have no advisory-specific detector in ubx-core@2026.12.1.",
+        "Not covered by this engine version: UDP (IKE/IPsec, SNMP, DNS), IPv6, hostname/SNI virtual hosts, authenticated checks."
+      ]
+    },
+    "error": null
+  },
+  "services": [
+    {
+      "ip": "127.0.0.1",
+      "port": 35289,
+      "transport": "tcp",
+      "rtt_ms": 1.524114,
+      "service": "http",
+      "product": "Fortinet FortiGate / FortiOS",
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "http_probe",
+      "banner": "HTTP/1.1 302 Found  Location: /remote/login?lang=en  Content-Length: 0  Connection: close",
+      "tls": null,
+      "http": {
+        "status_line": "HTTP/1.1 302 Found",
+        "server": null,
+        "location": "/remote/login?lang=en",
+        "headers": [
+          [
+            "location",
+            "/remote/login?lang=en"
+          ]
+        ]
+      },
+      "facts": {
+        "product_evidence": "location='/remote/login?lang=en' cert=' '"
+      },
+      "observed_at": "2026-12-13T03:04:21.233522652Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "transport": "tcp",
+      "rtt_ms": 1.0600951,
+      "service": "http",
+      "product": "Microsoft Exchange (OWA)",
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "http_probe",
+      "banner": "HTTP/1.1 302 Found  Server: Microsoft-IIS/10.0  Location: /owa/  X-OWA-Version: 15.2.1748.10  Content-Length: 0  Connection: close",
+      "tls": null,
+      "http": {
+        "status_line": "HTTP/1.1 302 Found",
+        "server": "Microsoft-IIS/10.0",
+        "location": "/owa/",
+        "headers": [
+          [
+            "server",
+            "Microsoft-IIS/10.0"
+          ],
+          [
+            "location",
+            "/owa/"
+          ],
+          [
+            "x-owa-version",
+            "15.2.1748.10"
+          ]
+        ]
+      },
+      "facts": {
+        "product_evidence": "x-owa-version=Some(\"15.2.1748.10\") location='/owa/'"
+      },
+      "observed_at": "2026-12-13T03:04:21.233370869Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 35789,
+      "transport": "tcp",
+      "rtt_ms": 2.021877,
+      "service": "redis",
+      "product": null,
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "http_probe",
+      "banner": "-NOAUTH Authentication required.",
+      "tls": null,
+      "http": null,
+      "facts": {
+        "redis_auth": "required",
+        "redis_ping_response": "-NOAUTH Authentication required."
+      },
+      "observed_at": "2026-12-13T03:04:21.233376822Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 36463,
+      "transport": "tcp",
+      "rtt_ms": 1.475963,
+      "service": "ssh",
+      "product": "OpenSSH",
+      "version": "9.6p1",
+      "id_confidence": "high",
+      "id_method": "banner",
+      "banner": "SSH-2.0-OpenSSH_9.6p1",
+      "tls": null,
+      "http": null,
+      "facts": {},
+      "observed_at": "2026-12-13T03:04:21.233493769Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 39609,
+      "transport": "tcp",
+      "rtt_ms": 0.973217,
+      "service": "ssh",
+      "product": "OpenSSH",
+      "version": "9.9p1",
+      "id_confidence": "high",
+      "id_method": "banner",
+      "banner": "SSH-2.0-OpenSSH_9.9p1",
+      "tls": null,
+      "http": null,
+      "facts": {},
+      "observed_at": "2026-12-13T03:04:21.233278630Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 40337,
+      "transport": "tcp",
+      "rtt_ms": 1.0068749,
+      "service": "https",
+      "product": "lab-appliance",
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "tls_handshake",
+      "banner": null,
+      "tls": {
+        "protocol_version": "TLSv1.3",
+        "cipher_suite": "TLS13_AES_256_GCM_SHA384",
+        "subject": "CN=ContraScan Lab Appliance",
+        "issuer": "CN=ContraScan Lab Appliance",
+        "sans": [
+          "contrascan-lab.invalid"
+        ],
+        "not_before": "2020-01-01T00:00:00Z",
+        "not_after": "2021-01-01T00:00:00Z",
+        "self_signed": true,
+        "expired": true,
+        "days_to_expiry": -2172,
+        "parse_error": null,
+        "alpn": "none"
+      },
+      "http": {
+        "status_line": "HTTP/1.1 200 OK",
+        "server": "lab-appliance",
+        "location": null,
+        "headers": [
+          [
+            "server",
+            "lab-appliance"
+          ]
+        ]
+      },
+      "facts": {
+        "product_evidence": "server header 'lab-appliance'"
+      },
+      "observed_at": "2026-12-13T03:04:21.233458878Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 40983,
+      "transport": "tcp",
+      "rtt_ms": 0.798193,
+      "service": "http",
+      "product": "nginx",
+      "version": "1.24.0",
+      "id_confidence": "high",
+      "id_method": "http_probe",
+      "banner": "HTTP/1.1 200 OK  Server: nginx/1.24.0  Content-Length: 0  Connection: close",
+      "tls": null,
+      "http": {
+        "status_line": "HTTP/1.1 200 OK",
+        "server": "nginx/1.24.0",
+        "location": null,
+        "headers": [
+          [
+            "server",
+            "nginx/1.24.0"
+          ]
+        ]
+      },
+      "facts": {
+        "product_evidence": "server header 'nginx/1.24.0'"
+      },
+      "observed_at": "2026-12-13T03:04:21.233712424Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "transport": "tcp",
+      "rtt_ms": 0.92322797,
+      "service": "https",
+      "product": "Microsoft-IIS",
+      "version": "10.0",
+      "id_confidence": "high",
+      "id_method": "tls_handshake",
+      "banner": null,
+      "tls": {
+        "protocol_version": "TLSv1.3",
+        "cipher_suite": "TLS13_AES_256_GCM_SHA384",
+        "subject": "CN=ContraScan Lab Web",
+        "issuer": "CN=ContraScan Lab Web",
+        "sans": [
+          "contrascan-lab.invalid"
+        ],
+        "not_before": "2025-01-01T00:00:00Z",
+        "not_after": "2035-01-01T00:00:00Z",
+        "self_signed": true,
+        "expired": false,
+        "days_to_expiry": 2940,
+        "parse_error": null,
+        "alpn": "h2"
+      },
+      "http": {
+        "status_line": "HTTP/1.1 302 Found",
+        "server": "Microsoft-IIS/10.0",
+        "location": "/Account/Login.aspx?ReturnUrl=%2f",
+        "headers": [
+          [
+            "server",
+            "Microsoft-IIS/10.0"
+          ],
+          [
+            "x-powered-by",
+            "ASP.NET"
+          ],
+          [
+            "x-aspnet-version",
+            "4.0.30319"
+          ],
+          [
+            "location",
+            "/Account/Login.aspx?ReturnUrl=%2f"
+          ],
+          [
+            "set-cookie-names",
+            "ASP.NET_SessionId"
+          ]
+        ]
+      },
+      "facts": {
+        "product_evidence": "server header 'Microsoft-IIS/10.0'"
+      },
+      "observed_at": "2026-12-13T03:04:21.233499790Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 43071,
+      "transport": "tcp",
+      "rtt_ms": 0.701013,
+      "service": "redis",
+      "product": null,
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "http_probe",
+      "banner": "-ERR unknown command 'HEAD'",
+      "tls": null,
+      "http": null,
+      "facts": {
+        "redis_auth": "not_required",
+        "redis_ping_response": "+PONG"
+      },
+      "observed_at": "2026-12-13T03:04:21.233525593Z"
+    },
+    {
+      "ip": "127.0.0.1",
+      "port": 44641,
+      "transport": "tcp",
+      "rtt_ms": 0.325848,
+      "service": "telnet",
+      "product": null,
+      "version": null,
+      "id_confidence": "high",
+      "id_method": "banner",
+      "banner": "······  login:",
+      "tls": null,
+      "http": null,
+      "facts": {
+        "telnet_negotiation": "IAC option negotiation observed"
+      },
+      "observed_at": "2026-12-13T03:04:21.233265550Z"
+    }
+  ],
+  "assessments": [
+    {
+      "check_id": "UBX-VER-REDIS-NOAUTH",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 43071,
+      "outcome": "verified_finding",
+      "severity": "critical",
+      "confidence": "high",
+      "title": "Redis executes commands without authentication",
+      "evidence": "PING answered with \"+PONG\" without AUTH. TCP 127.0.0.1:43071 open (rtt 0.7 ms); service redis via http_probe (High confidence); banner \"-ERR unknown command 'HEAD'\"",
+      "limitations": "Only PING was sent; no data was read or written.",
+      "cves": [],
+      "references": [
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"
+      ],
+      "remediation": "Set requirepass / ACL users, enable protected-mode, and bind to private interfaces.",
+      "observed_at": "2026-12-13T03:04:21.233525593Z"
+    },
+    {
+      "check_id": "UBX-VER-TLS-EXPIRED",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 40337,
+      "outcome": "verified_finding",
+      "severity": "medium",
+      "confidence": "high",
+      "title": "TLS certificate has expired",
+      "evidence": "Presented certificate subject 'CN=ContraScan Lab Appliance' not_after Some(2021-01-01T00:00:00Z)",
+      "limitations": "Checked the leaf certificate presented without SNI; other virtual hosts may differ.",
+      "cves": [],
+      "references": [],
+      "remediation": "Renew and deploy the certificate.",
+      "observed_at": "2026-12-13T03:04:21.233458878Z"
+    },
+    {
+      "check_id": "UBX-INTEL-EXCHANGE-OWA-XSS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "potentially_affected",
+      "severity": "critical",
+      "confidence": "medium",
+      "title": "Exchange OWA zero-day: script injection via crafted email",
+      "evidence": "Outlook on the web is reachable and no security update exists yet. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. A crafted email runs attacker script in a user's Outlook on the web session, letting the attacker read and send mail as that user (CVSS 9.3). Exploited; no security update yet, only Microsoft's mitigation.",
+      "limitations": "Whether Microsoft's mitigation (Exchange Emergency Mitigation Service / URL rewrite) is in place cannot be seen from the network.",
+      "cves": [
+        "CVE-2026-145693"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693",
+        "https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588"
+      ],
+      "remediation": "Confirm the Microsoft mitigation for CVE-2026-145693 is applied and EEMS is enabled; consider restricting OWA to VPN or pre-authentication until the security update ships; apply it as soon as it is released.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "hot",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-12-07",
+        "kev_due_date": "2026-12-10",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-INTEL-NEMESIIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "potentially_affected",
+      "severity": "critical",
+      "confidence": "medium",
+      "title": "NemesIIS: ASP.NET pre-auth remote code execution (NemesIIS)",
+      "evidence": "IIS with classic ASP.NET indicators (X-Powered-By / X-AspNet-Version / ASP.NET cookies or .aspx paths): the NemesIIS precondition is exposed. Observed: 127.0.0.1:41203 https / Microsoft-IIS 10.0; Server: Microsoft-IIS/10.0; x-powered-by: ASP.NET; x-aspnet-version: 4.0.30319; set-cookie-names: ASP.NET_SessionId; Location: /Account/Login.aspx?ReturnUrl=%2f; ALPN: h2. Classic ASP.NET on .NET Framework 3.5 and 4.6.2-4.8.1 runs attacker code from one crafted request path (CVSS 9.8). Fixed in the 8 Dec 2026 updates; exploited since 9 Dec with public PoCs.",
+      "limitations": "Patch level is invisible from the network. The precondition (IIS serving classic ASP.NET) is what was observed; the host may already have the 8 Dec .NET Framework update.",
+      "cves": [
+        "CVE-2026-142748"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Install the 8 Dec 2026 .NET Framework and Windows updates and reboot; rotate the ASP.NET machineKey on every server in the farm; hunt for w3wp.exe spawning shells or vbc.exe since 9 Dec.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z",
+      "intel": {
+        "tier": "hot",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-12-09",
+        "kev_due_date": "2026-12-12",
+        "ransomware_use": true,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-PA-OPENSSH-REGRESSHION",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 36463,
+      "outcome": "potentially_affected",
+      "severity": "high",
+      "confidence": "medium",
+      "title": "OpenSSH version in the regreSSHion range (CVE-2024-6387)",
+      "evidence": "TCP 127.0.0.1:36463 open (rtt 1.5 ms); service ssh via banner (High confidence); product OpenSSH 9.6p1; banner \"SSH-2.0-OpenSSH_9.6p1\"",
+      "limitations": "Version taken from the banner only; builds may carry backported fixes, and exploitation also depends on glibc/platform.",
+      "cves": [
+        "CVE-2024-6387"
+      ],
+      "references": [
+        "https://www.openssh.com/txt/release-9.8",
+        "https://nvd.nist.gov/vuln/detail/CVE-2024-6387"
+      ],
+      "remediation": "Upgrade to OpenSSH 9.8p1+ or the distribution's fixed package; as interim mitigation set LoginGraceTime 0.",
+      "observed_at": "2026-12-13T03:04:21.233493769Z"
+    },
+    {
+      "check_id": "UBX-INTEL-IIS-FORMS-BYPASS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "potentially_affected",
+      "severity": "high",
+      "confidence": "medium",
+      "title": "IIS access restriction bypass (Forms authentication) leading to RCE",
+      "evidence": "ASP.NET Forms authentication indicators (login redirect with ReturnUrl or .ASPXAUTH cookie): the CVE-2026-105519 precondition is exposed. Observed: 127.0.0.1:41203 https / Microsoft-IIS 10.0; Server: Microsoft-IIS/10.0; x-powered-by: ASP.NET; x-aspnet-version: 4.0.30319; set-cookie-names: ASP.NET_SessionId; Location: /Account/Login.aspx?ReturnUrl=%2f; ALPN: h2. Unauthenticated bypass of configuration-based access rules in IIS applications that use ASP.NET Forms authentication (CVSS 8.1). Out-of-band fix 10 Dec 2026; exploited.",
+      "limitations": "Only the presence of Forms authentication on '/' can be observed. Protected endpoints elsewhere may also use it; patch level is not visible remotely.",
+      "cves": [
+        "CVE-2026-105519"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519",
+        "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+      ],
+      "remediation": "Install the 10 Dec 2026 out-of-band IIS/Windows update (it also covers IIS2Bleed) and reboot; review web.config <location>/<authorization> rules; check logs for long URLs with '/.../' segments or cookieless '(X(...))' tokens.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z",
+      "intel": {
+        "tier": "hot",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-12-10",
+        "kev_due_date": "2026-12-13",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-INTEL-IIS2BLEED",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "potentially_affected",
+      "severity": "high",
+      "confidence": "medium",
+      "title": "IIS2Bleed: HTTP.sys memory disclosure over HTTP/2 or HTTP/3 (IIS2Bleed, iis2bleed)",
+      "evidence": "HTTP/2 negotiated via ALPN on this HTTP.sys endpoint: the IIS2Bleed precondition is reachable. Observed: 127.0.0.1:41203 https / Microsoft-IIS 10.0; Server: Microsoft-IIS/10.0; x-powered-by: ASP.NET; x-aspnet-version: 4.0.30319; set-cookie-names: ASP.NET_SessionId; Location: /Account/Login.aspx?ReturnUrl=%2f; ALPN: h2. Multi-range requests over HTTP/2 or HTTP/3 make HTTP.sys read past a cached file and can leak web.config and the machineKey, which leads to code execution (CVSS 7.5, chained to RCE by researchers). Fixed 8 Dec 2026; scanning for it has been observed. HTTP/1.1 is not affected.",
+      "limitations": "ContraScan never sends range requests. HTTP/2 support is taken from TLS ALPN negotiation and HTTP/3 from the Alt-Svc header; patch level is not visible remotely.",
+      "cves": [
+        "CVE-2026-145705"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705",
+        "https://iis2bleed.com/"
+      ],
+      "remediation": "Install the 8 Dec (or 10 Dec cumulative) Windows update and reboot; then rotate every ASP.NET machineKey, because keys may already have leaked. Interim: disable HTTP/2 and HTTP/3 on the binding.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z",
+      "intel": {
+        "tier": "risky",
+        "exploited_in_wild": false,
+        "kev_date_added": null,
+        "kev_due_date": null,
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-FORTINET",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35289,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "low",
+      "title": "Fortinet FortiOS / FortiProxy: 1 currently exploited, 14 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:35289 http / Fortinet FortiGate / FortiOS; Location: /remote/login?lang=en. Known exploited: CVE-2025-68686 (KEV 2026-07-27): Fortinet FortiOS Exposure of Sensitive Information to an Unauthorized Actor Vulnerability; CVE-2019-6693 (KEV 2025-06-25, ransomware): Fortinet FortiOS Use of Hard-Coded Credentials Vulnerability; CVE-2025-24472 (KEV 2025-03-18, ransomware): Fortinet FortiOS and FortiProxy Authentication Bypass Vulnerability; CVE-2024-55591 (KEV 2025-01-14, ransomware): Fortinet FortiOS and FortiProxy Authentication Bypass Vulnerability; CVE-2024-21762 (KEV 2024-02-09, ransomware): Fortinet FortiOS Out-of-Bound Write Vulnerability; CVE-2023-27997 (KEV 2023-06-13, ransomware): Fortinet FortiOS and FortiProxy SSL-VPN Heap-Based Buffer Overflow Vulnerability; CVE-2022-41328 (KEV 2023-03-14): Fortinet FortiOS Path Traversal Vulnerability; CVE-2022-42475 (KEV 2022-12-13, ransomware): Fortinet FortiOS Heap-Based Buffer Overflow Vulnerability; +7 more. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2025-68686",
+        "CVE-2019-6693",
+        "CVE-2025-24472",
+        "CVE-2024-55591",
+        "CVE-2024-21762",
+        "CVE-2023-27997",
+        "CVE-2022-41328",
+        "CVE-2022-42475",
+        "CVE-2018-13374",
+        "CVE-2018-13382",
+        "CVE-2018-13383",
+        "CVE-2021-44168",
+        "CVE-2018-13379",
+        "CVE-2019-5591",
+        "CVE-2020-12812"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Fortinet FortiOS / FortiProxy build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233522652Z",
+      "intel": {
+        "tier": "exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-07-27",
+        "kev_due_date": "2026-08-10",
+        "ransomware_use": true,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-EXP-DATASTORE",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35789,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "high",
+      "title": "Database / cache service reachable (redis)",
+      "evidence": "TCP 127.0.0.1:35789 open (rtt 2.0 ms); service redis via http_probe (High confidence); banner \"-NOAUTH Authentication required.\"",
+      "limitations": "Reachability only; authentication was not tested (except Redis PING below).",
+      "cves": [],
+      "references": [],
+      "remediation": "Bind data stores to private interfaces; allow access only from application tiers or VPN.",
+      "observed_at": "2026-12-13T03:04:21.233376822Z"
+    },
+    {
+      "check_id": "UBX-KEV-OPENSSH",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 36463,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "low",
+      "title": "OpenSSH: 1 currently exploited, 0 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:36463 ssh / OpenSSH 9.6p1. Known exploited: CVE-2026-123158 (KEV 2026-11-09): OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2026-123158"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the OpenSSH build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233493769Z",
+      "intel": {
+        "tier": "exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-11-09",
+        "kev_due_date": "2026-11-12",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-OPENSSH",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 39609,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "low",
+      "title": "OpenSSH: 1 currently exploited, 0 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:39609 ssh / OpenSSH 9.9p1. Known exploited: CVE-2026-123158 (KEV 2026-11-09): OpenBSD OpenSSH Unexpected Status Code or Return Value Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2026-123158"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the OpenSSH build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233278630Z",
+      "intel": {
+        "tier": "exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-11-09",
+        "kev_due_date": "2026-11-12",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-EXP-DATASTORE",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 43071,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "high",
+      "title": "Database / cache service reachable (redis)",
+      "evidence": "TCP 127.0.0.1:43071 open (rtt 0.7 ms); service redis via http_probe (High confidence); banner \"-ERR unknown command 'HEAD'\"",
+      "limitations": "Reachability only; authentication was not tested (except Redis PING below).",
+      "cves": [],
+      "references": [],
+      "remediation": "Bind data stores to private interfaces; allow access only from application tiers or VPN.",
+      "observed_at": "2026-12-13T03:04:21.233525593Z"
+    },
+    {
+      "check_id": "UBX-EXP-TELNET",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 44641,
+      "outcome": "exposed_service",
+      "severity": "high",
+      "confidence": "high",
+      "title": "Telnet reachable (cleartext remote management)",
+      "evidence": "TCP 127.0.0.1:44641 open (rtt 0.3 ms); service telnet via banner (High confidence); banner \"······  login:\"",
+      "limitations": "Reachability only; authentication strength was not tested.",
+      "cves": [],
+      "references": [],
+      "remediation": "Disable Telnet; use SSH restricted to a management network or VPN.",
+      "observed_at": "2026-12-13T03:04:21.233265550Z"
+    },
+    {
+      "check_id": "UBX-EXP-EDGE-INTERFACE",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35289,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "Fortinet FortiGate / FortiOS interface reachable",
+      "evidence": "TCP 127.0.0.1:35289 open (rtt 1.5 ms); service http via http_probe (High confidence); product Fortinet FortiGate / FortiOS; banner \"HTTP/1.1 302 Found  Location: /remote/login?lang=en  Content-Length: 0  Connection: close\"; matched by location='/remote/login?lang=en' cert=' '",
+      "limitations": "Product family identified from passive HTTP/TLS observations; model and firmware were not determined.",
+      "cves": [],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the management/VPN interface must be internet-facing; restrict admin interfaces to management networks.",
+      "observed_at": "2026-12-13T03:04:21.233522652Z"
+    },
+    {
+      "check_id": "UBX-EXP-EDGE-INTERFACE",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "medium",
+      "title": "Microsoft Exchange (OWA) interface reachable",
+      "evidence": "TCP 127.0.0.1:35617 open (rtt 1.1 ms); service http via http_probe (High confidence); product Microsoft Exchange (OWA); banner \"HTTP/1.1 302 Found  Server: Microsoft-IIS/10.0  Location: /owa/  X-OWA-Version: 15.2.1748.10  Content-Length: 0  Connection: close\"; matched by x-owa-version=Some(\"15.2.1748.10\") location='/owa/'",
+      "limitations": "Product family identified from passive HTTP/TLS observations; model and firmware were not determined.",
+      "cves": [],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the management/VPN interface must be internet-facing; restrict admin interfaces to management networks.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z"
+    },
+    {
+      "check_id": "UBX-KEV-IIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Microsoft IIS / HTTP.sys: 0 currently exploited, 1 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. Known exploited: CVE-2017-7269 (KEV 2021-11-03): Microsoft Windows Server Buffer Overflow Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2017-7269"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Microsoft IIS / HTTP.sys build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2021-11-03",
+        "kev_due_date": "2022-05-03",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-EXCHANGE",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Microsoft Exchange Server: 0 currently exploited, 17 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. Known exploited: CVE-2023-21529 (KEV 2026-04-13, ransomware): Microsoft Exchange Server Deserialization of Untrusted Data Vulnerability; CVE-2021-31196 (KEV 2024-08-21): Microsoft Exchange Server Information Disclosure Vulnerability; CVE-2024-21410 (KEV 2024-02-15): Microsoft Exchange Server Privilege Escalation Vulnerability; CVE-2022-41080 (KEV 2023-01-10, ransomware): Microsoft Exchange Server Privilege Escalation Vulnerability; CVE-2022-41040 (KEV 2022-09-30, ransomware): Microsoft Exchange Server Server-Side Request Forgery Vulnerability; CVE-2022-41082 (KEV 2022-09-30, ransomware): Microsoft Exchange Server Remote Code Execution Vulnerability; CVE-2018-8581 (KEV 2022-03-03, ransomware): Microsoft Exchange Server Privilege Escalation Vulnerability; CVE-2021-33766 (KEV 2022-01-18): Microsoft Exchange Server Information Disclosure; +9 more. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2023-21529",
+        "CVE-2021-31196",
+        "CVE-2024-21410",
+        "CVE-2022-41080",
+        "CVE-2022-41040",
+        "CVE-2022-41082",
+        "CVE-2018-8581",
+        "CVE-2021-33766",
+        "CVE-2020-0688",
+        "CVE-2020-17144",
+        "CVE-2021-26855",
+        "CVE-2021-26857",
+        "CVE-2021-26858",
+        "CVE-2021-27065",
+        "CVE-2021-31207",
+        "CVE-2021-34473",
+        "CVE-2021-34523"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Microsoft Exchange Server build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-04-13",
+        "kev_due_date": "2026-04-27",
+        "ransomware_use": true,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-REDIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35789,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Redis: 0 currently exploited, 1 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:35789 redis. Known exploited: CVE-2022-0543 (KEV 2022-03-28): Debian-specific Redis Server Lua Sandbox Escape Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2022-0543"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Redis build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233376822Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2022-03-28",
+        "kev_due_date": "2022-04-18",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-IIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Microsoft IIS / HTTP.sys: 0 currently exploited, 1 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:41203 https / Microsoft-IIS 10.0; Server: Microsoft-IIS/10.0; x-powered-by: ASP.NET; x-aspnet-version: 4.0.30319; set-cookie-names: ASP.NET_SessionId; Location: /Account/Login.aspx?ReturnUrl=%2f; ALPN: h2. Known exploited: CVE-2017-7269 (KEV 2021-11-03): Microsoft Windows Server Buffer Overflow Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2017-7269"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Microsoft IIS / HTTP.sys build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2021-11-03",
+        "kev_due_date": "2022-05-03",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-ASPNET",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Microsoft ASP.NET / .NET Framework: 0 currently exploited, 4 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:41203 https / Microsoft-IIS 10.0; Server: Microsoft-IIS/10.0; x-powered-by: ASP.NET; x-aspnet-version: 4.0.30319; set-cookie-names: ASP.NET_SessionId; Location: /Account/Login.aspx?ReturnUrl=%2f; ALPN: h2. Known exploited: CVE-2024-29059 (KEV 2025-02-04): Microsoft .NET Framework Information Disclosure Vulnerability; CVE-2017-8759 (KEV 2021-11-03): Microsoft .NET Framework Remote Code Execution Vulnerability; CVE-2020-0646 (KEV 2021-11-03): Microsoft .NET Framework Remote Code Execution Vulnerability; CVE-2020-1147 (KEV 2021-11-03): Microsoft .NET Framework, SharePoint, and Visual Studio Remote Code Execution Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2024-29059",
+        "CVE-2017-8759",
+        "CVE-2020-0646",
+        "CVE-2020-1147"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Microsoft ASP.NET / .NET Framework build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2025-02-04",
+        "kev_due_date": "2025-02-25",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-KEV-REDIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 43071,
+      "outcome": "exposed_service",
+      "severity": "medium",
+      "confidence": "low",
+      "title": "Redis: 0 currently exploited, 1 previously exploited CVEs (CISA KEV)",
+      "evidence": "Product family identified. Observed: 127.0.0.1:43071 redis. Known exploited: CVE-2022-0543 (KEV 2022-03-28): Debian-specific Redis Server Lua Sandbox Escape Vulnerability. ",
+      "limitations": "Matched on product family only; version and patch level were not determined, and some KEV entries need local access or a specific feature. Treat as a prioritised checklist, not as findings.",
+      "cves": [
+        "CVE-2022-0543"
+      ],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Confirm the Redis build is patched for each listed CVE (vendor advisories), newest first; restrict management/admin interfaces to trusted networks.",
+      "observed_at": "2026-12-13T03:04:21.233525593Z",
+      "intel": {
+        "tier": "previously_exploited",
+        "exploited_in_wild": true,
+        "kev_date_added": "2022-03-28",
+        "kev_due_date": "2022-04-18",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-EXP-TLS-SELFSIGNED",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 40337,
+      "outcome": "exposed_service",
+      "severity": "low",
+      "confidence": "high",
+      "title": "Self-signed certificate (often a default appliance or management interface)",
+      "evidence": "Subject == issuer: 'CN=ContraScan Lab Appliance'",
+      "limitations": "Self-signed certificates are normal on some internal-only services.",
+      "cves": [],
+      "references": [],
+      "remediation": "If this is a management plane, remove it from public exposure; otherwise deploy a trusted certificate.",
+      "observed_at": "2026-12-13T03:04:21.233458878Z"
+    },
+    {
+      "check_id": "UBX-EXP-TLS-SELFSIGNED",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 41203,
+      "outcome": "exposed_service",
+      "severity": "low",
+      "confidence": "high",
+      "title": "Self-signed certificate (often a default appliance or management interface)",
+      "evidence": "Subject == issuer: 'CN=ContraScan Lab Web'",
+      "limitations": "Self-signed certificates are normal on some internal-only services.",
+      "cves": [],
+      "references": [],
+      "remediation": "If this is a management plane, remove it from public exposure; otherwise deploy a trusted certificate.",
+      "observed_at": "2026-12-13T03:04:21.233499790Z"
+    },
+    {
+      "check_id": "UBX-VER-REDIS-NOAUTH",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35789,
+      "outcome": "no_finding_for_completed_checks",
+      "severity": "info",
+      "confidence": "high",
+      "title": "Redis requires authentication",
+      "evidence": "PING was refused: \"-NOAUTH Authentication required.\"",
+      "limitations": "Password strength not tested.",
+      "cves": [],
+      "references": [],
+      "remediation": "None for this check.",
+      "observed_at": "2026-12-13T03:04:21.233376822Z"
+    },
+    {
+      "check_id": "UBX-INTEL-NEMESIIS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "inconclusive",
+      "severity": "low",
+      "confidence": "low",
+      "title": "NemesIIS: ASP.NET pre-auth remote code execution (NemesIIS)",
+      "evidence": "IIS observed, but no ASP.NET indicator on '/'. ASP.NET may still be enabled for other applications on this server. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. Classic ASP.NET on .NET Framework 3.5 and 4.6.2-4.8.1 runs attacker code from one crafted request path (CVSS 9.8). Fixed in the 8 Dec 2026 updates; exploited since 9 Dec with public PoCs.",
+      "limitations": "Patch level is invisible from the network. The precondition (IIS serving classic ASP.NET) is what was observed; the host may already have the 8 Dec .NET Framework update.",
+      "cves": [
+        "CVE-2026-142748"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748",
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Install the 8 Dec 2026 .NET Framework and Windows updates and reboot; rotate the ASP.NET machineKey on every server in the farm; hunt for w3wp.exe spawning shells or vbc.exe since 9 Dec.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "hot",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-12-09",
+        "kev_due_date": "2026-12-12",
+        "ransomware_use": true,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-INTEL-IIS-FORMS-BYPASS",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "inconclusive",
+      "severity": "low",
+      "confidence": "low",
+      "title": "IIS access restriction bypass (Forms authentication) leading to RCE",
+      "evidence": "IIS observed; Forms authentication not seen on '/'. Applications on other paths may use it. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. Unauthenticated bypass of configuration-based access rules in IIS applications that use ASP.NET Forms authentication (CVSS 8.1). Out-of-band fix 10 Dec 2026; exploited.",
+      "limitations": "Only the presence of Forms authentication on '/' can be observed. Protected endpoints elsewhere may also use it; patch level is not visible remotely.",
+      "cves": [
+        "CVE-2026-105519"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519",
+        "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+      ],
+      "remediation": "Install the 10 Dec 2026 out-of-band IIS/Windows update (it also covers IIS2Bleed) and reboot; review web.config <location>/<authorization> rules; check logs for long URLs with '/.../' segments or cookieless '(X(...))' tokens.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "hot",
+        "exploited_in_wild": true,
+        "kev_date_added": "2026-12-10",
+        "kev_due_date": "2026-12-13",
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-INTEL-IIS2BLEED",
+      "detector_version": "intel-pack@2026.12.12.2351",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "not_applicable",
+      "severity": "info",
+      "confidence": "medium",
+      "title": "IIS2Bleed: HTTP.sys memory disclosure over HTTP/2 or HTTP/3 (IIS2Bleed, iis2bleed)",
+      "evidence": "Plain-HTTP endpoint without HTTP/3 advertised; HTTP.sys serves HTTP/2 only over TLS. Check the HTTPS bindings on the same server. Observed: 127.0.0.1:35617 http / Microsoft Exchange (OWA); Server: Microsoft-IIS/10.0; x-owa-version: 15.2.1748.10; Location: /owa/. Multi-range requests over HTTP/2 or HTTP/3 make HTTP.sys read past a cached file and can leak web.config and the machineKey, which leads to code execution (CVSS 7.5, chained to RCE by researchers). Fixed 8 Dec 2026; scanning for it has been observed. HTTP/1.1 is not affected.",
+      "limitations": "ContraScan never sends range requests. HTTP/2 support is taken from TLS ALPN negotiation and HTTP/3 from the Alt-Svc header; patch level is not visible remotely.",
+      "cves": [
+        "CVE-2026-145705"
+      ],
+      "references": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705",
+        "https://iis2bleed.com/"
+      ],
+      "remediation": "Install the 8 Dec (or 10 Dec cumulative) Windows update and reboot; then rotate every ASP.NET machineKey, because keys may already have leaked. Interim: disable HTTP/2 and HTTP/3 on the binding.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z",
+      "intel": {
+        "tier": "risky",
+        "exploited_in_wild": false,
+        "kev_date_added": null,
+        "kev_due_date": null,
+        "ransomware_use": false,
+        "pack_version": "2026.12.12.2351"
+      }
+    },
+    {
+      "check_id": "UBX-GAP-EDGE-ADVISORIES",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35289,
+      "outcome": "not_assessed",
+      "severity": "info",
+      "confidence": "unknown",
+      "title": "Fortinet: advisory-specific checks not in detector pack ubx-core@2026.12.1",
+      "evidence": "Fortinet FortiGate / FortiOS identified on 127.0.0.1:35289",
+      "limitations": "No vulnerability assessment was performed for this product. Absence of findings is not evidence of a patched device.",
+      "cves": [],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Verify firmware against the vendor PSIRT and CISA KEV until a reviewed detector exists.",
+      "observed_at": "2026-12-13T03:04:21.233522652Z"
+    },
+    {
+      "check_id": "UBX-GAP-EDGE-ADVISORIES",
+      "detector_version": "ubx-core@2026.12.1",
+      "ip": "127.0.0.1",
+      "port": 35617,
+      "outcome": "not_assessed",
+      "severity": "info",
+      "confidence": "unknown",
+      "title": "Microsoft Exchange: advisory-specific checks not in detector pack ubx-core@2026.12.1",
+      "evidence": "Microsoft Exchange (OWA) identified on 127.0.0.1:35617",
+      "limitations": "No vulnerability assessment was performed for this product. Absence of findings is not evidence of a patched device.",
+      "cves": [],
+      "references": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+      ],
+      "remediation": "Verify firmware against the vendor PSIRT and CISA KEV until a reviewed detector exists.",
+      "observed_at": "2026-12-13T03:04:21.233370869Z"
+    }
+  ],
+  "log": [],
+  "cta": {
+    "headline": "Need help with these findings?",
+    "body": "UBX Cloud's response team can patch, rotate keys and re-scan to confirm the fix, often the same day.",
+    "button": "Engage UBX",
+    "url": "https://ubxcloud.com",
+    "email": "support@ubxcares.com"
+  }
+}
