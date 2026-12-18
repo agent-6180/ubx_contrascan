@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.0
+
+- **Check for signs of compromise.** Most findings now come with read-only
+  commands to run on the system itself, and what a sign of compromise looks
+  like in the output. Open **Details**, then **Check for compromise**. ContraScan
+  never runs them.
+- **Compromise check script.** **Tools > Create compromise check script**
+  writes `check-compromise.ps1`, a `.cmd` launcher and a list of device
+  commands for the open findings. The script only reads, and writes its
+  results to a text file next to it.
+- **Send to UBX.** For a result ContraScan could not settle (see the new
+  **Unknown** tab), or any other, **Send to UBX** saves an unsent email draft
+  with the details attached. Addresses, host and domain names, certificate
+  names, cookies and tokens are replaced first, and you read and edit the
+  draft before you send it yourself.
+- **A modern Windows program in UBX Cloud navy, or a classic one.** A
+  toolbar, keyboard shortcuts (F5 scan, F1 glossary, Enter details, Ctrl+T
+  copy as ticket, Ctrl+R recheck) and Details as a property sheet. Press
+  **Alt+A** (or View > Modern look) for the classic Windows look; ContraScan
+  remembers your choice. The window opens large, can be resized, and the
+  main screen is less busy. The status bar has an **Open folder** button.
+- **Updates itself.** ContraScan looks for a new version at start (you can
+  turn this off). **Update** in the status bar downloads it, checks that UBX
+  Cloud signed it and that every file matches, and swaps it in; **Restart to
+  update** finishes. Or run `contrascan-cli update`.
+- **CISA deadline** column, overdue items in red.
+- **Plain language:** what each result means, and a glossary.
+- **Copy as ticket:** one finding as plain text for any helpdesk or email.
+- **Accept a risk** with a reason and a review date. It comes back on that
+  date, or sooner if the scan sees something new.
+- **Printable summary:** `summary.html` in every export.
+- **Recheck** one address and port without scanning everything again.
+- **Industrial and remote access ports** from the CISA exposure list (Modbus,
+  S7, DNP3, EtherNet/IP, BACnet, OPC UA, Niagara Fox, TeamViewer). On
+  industrial ports ContraScan only opens and closes the connection and sends
+  nothing. The default outside scan covers 83 ports.
+
 ## 0.6.2
 
 - **Edge routers.** ContraScan now recognises Cisco IOS XE and IOS, MikroTik
