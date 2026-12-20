@@ -1,8 +1,10 @@
 # UBX ContraScan
 
+<p align="center"><img src="contrascan-team.png" alt="ContraScan by UBX Cloud, with the team that built it" width="640"></p>
+
 **See what your network exposes, to the internet and on the inside, and which of it attackers are using right now.**
 
-![ContraScan](contrascan.png)
+![ContraScan findings window](contrascan.png)
 
 ContraScan is a free exposure scanner for Windows from [UBX Cloud](https://ubxcloud.com). It checks the addresses you own, from your public IP to the local network your PC is on, tells you which open services match flaws under active attack this week, and gives you a short fix plan. It is read-only: it never sends exploit traffic and never changes a target.
 
