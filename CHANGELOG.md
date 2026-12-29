@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.8.0
+
+- **Results first.** The scan settings fold away when a scan ends, each host
+  gets one line with its worst result, and **Fix within** says how soon to act:
+  3 days, 14 days or next maintenance. Search with Ctrl+F. On a wide window
+  Details opens beside the list.
+- **Certain and possible look different.** A filled badge is something the scan
+  proved; an outline is possible and needs a look at the patch level. The fix
+  plan and the printable summary say the same.
+- **Daily rescan with alerts.** **Scan > Rescan daily and alert** or
+  `contrascan-cli watch`. Alerts go to Teams or another webhook, syslog or
+  email, and only when something changed: a new open port, a new result to fix
+  soon, a fix that came undone, or a rescan that failed.
+- **Clean results expire.** A version is called clean only while its list of
+  fixed versions is fresh. After 14 days without a review, or when CISA lists a
+  newer flaw for the product, the result reads "unknown" instead.
+- **Type in the build.** NetScaler, vCenter, Veeam Service Provider Console,
+  N-central and MiCollab rarely show their build. Type what the device shows in
+  Details and ContraScan judges it, marked as your statement.
+- **Host names.** Enter a name and ContraScan scans its address and asks the
+  web server for that name, so sites that share one address are found. Names
+  seen in certificates are offered, never scanned by themselves.
+- **UDP checks** for VPN gateways (IKE), SNMP version 3 and DNS servers that
+  answer everyone. No password or community string is ever tried.
+- **More products by version:** HaloPSA, N-able N-central, Mitel MiCollab,
+  Exchange Server SE and newer RouterOS releases. Also recognised: F5 BIG-IP,
+  Check Point, GitLab, PaperCut, WordPress, Cisco Secure Email Gateway,
+  FortiWeb and FortiManager. New: control consoles of AI attack tools such as
+  ARTEX and AntiFox. Most of this is data in the signed packs, so 0.7.0 already
+  has it.
+- **What is covered** (Help menu) lists every check and what no scan can see.
+- The default outside scan covers 87 ports and the local network scan 85.
+- The printable summary can carry a customer's name and logo.
+
 ## 0.7.0
 
 - **Check for signs of compromise.** Most findings now come with read-only
